@@ -43,13 +43,32 @@ export function createActions({
   archiveTabs,
   openCommandBar,
 }) {
+  const openingItems = new Set();
+
   function persistSidebarState() {
-    return saveState({
-      [STORAGE_KEYS.SIDEBAR_STATE]: {
-        collapsed: state.collapsed,
-        width: state.sidebarWidth,
-      },
-    });
+    return saveState({ [STORAGE_KEYS.SIDEBAR_STATE]: { collapsed: state.collapsed, width: state.sidebarWidth } });
+  }
+
+  async function openOrFocusItem(item, spaceId) {
+    const boundId = state.bindings[item.id];
+    const liveTab = item.liveTab || state.tabs.find((tab) => tab.id === boundId);
+    if (liveTab) {
+      await activateTab(liveTab.id);
+      return;
+    }
+    if (openingItems.has(item.id)) {
+      return;
+    }
+    openingItems.add(item.id);
+    try {
+      const created = await createTabInSpace(state.windowId, item.url, spaceId);
+      if (typeof created?.id === 'number') {
+        state.bindings = { ...state.bindings, [item.id]: created.id };
+      }
+    } finally {
+      openingItems.delete(item.id);
+    }
+    await refreshTabs();
   }
 
   const actions = {
@@ -69,9 +88,7 @@ export function createActions({
     onToggleMod: () => updateSettings({ activeMod: !state.settings.activeMod }),
     onActivateTab: (tabId) => activateTab(tabId),
     onCloseTab: (tabId) => closeTabs([tabId]),
-    onOpenFavorite: (fav) => (fav.liveTab
-      ? activateTab(fav.liveTab.id)
-      : createTabInSpace(state.windowId, fav.url, state.activeSpaceId)),
+    onOpenFavorite: (fav) => openOrFocusItem(fav, state.activeSpaceId),
     onRemoveOrUnloadFavorite: async (fav) => {
       if (fav.liveTab) {
         await closeTabs([fav.liveTab.id]);
@@ -83,26 +100,20 @@ export function createActions({
     },
     onAddFavoriteFromTab: async (tabId) => {
       const tab = state.tabs.find((item) => item.id === tabId);
-      if (!tab?.url) {
-        return;
-      }
-      state.favorites = [
-        ...state.favorites,
-        createPinnedItemNode(tab.title, tab.url, tab.favIconUrl),
-      ];
+      if (!tab?.url) return;
+      const node = createPinnedItemNode(tab.title, tab.url, tab.favIconUrl);
+      state.favorites = [...state.favorites, node];
+      state.bindings = { ...state.bindings, [node.id]: tabId };
       await saveState({ [STORAGE_KEYS.FAVORITES]: state.favorites });
       render();
     },
-    onOpenPinned: (item) => (item.liveTab
-      ? activateTab(item.liveTab.id)
-      : createTabInSpace(state.windowId, item.url, state.activeSpaceId)),
+    onOpenPinned: (item) => openOrFocusItem(item, state.activeSpaceId),
     onUnloadPinned: (item) => (item.liveTab ? closeTabs([item.liveTab.id]) : null),
     onPinTab: async (tabId, folderId = null) => {
       const tab = state.tabs.find((item) => item.id === tabId);
-      if (!tab?.url) {
-        return;
-      }
+      if (!tab?.url) return;
       const node = createPinnedItemNode(tab.title, tab.url, tab.favIconUrl);
+      state.bindings = { ...state.bindings, [node.id]: tabId };
       await setPinnedTree(insertNode(getPinnedTree(), folderId, node));
       render();
     },

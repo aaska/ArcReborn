@@ -129,7 +129,7 @@ async function createController() {
   function render() {
     syncBodyClasses();
     const pinnedTree = getPinnedTree();
-    state.bindings = reconcileBindings(state.tabs, state.favorites, pinnedTree, state.bindings);
+    state.bindings = reconcileBindings(state.tabs, state.favorites, state.pinnedBySpace, state.bindings);
     const classified = classifySpaceTabs({
       tabs: state.tabs,
       activeSpaceId: state.activeSpaceId,

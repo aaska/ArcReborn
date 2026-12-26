@@ -20,6 +20,9 @@ export function normalizeUrl(rawUrl) {
   }
   try {
     const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      parsed.hostname = parsed.hostname.replace(/^www\./i, '').toLowerCase();
+    }
     parsed.hash = '';
     const href = parsed.toString();
     return href.endsWith('/') && parsed.pathname !== '/'
@@ -52,27 +55,41 @@ export function createPinnedItemNode(title, url, favicon = '') {
 }
 
 export function flattenPinnedItems(nodes) {
-  if (!Array.isArray(nodes)) {
-    return [];
-  }
+  if (!Array.isArray(nodes)) return [];
   const result = [];
   for (const node of nodes) {
-    if (!node) {
-      continue;
-    }
-    if (node.type === 'folder') {
-      result.push(...flattenPinnedItems(node.children));
-    } else if (node.type === 'item') {
-      result.push(node);
-    }
+    if (!node) continue;
+    if (node.type === 'folder') result.push(...flattenPinnedItems(node.children));
+    else if (node.type === 'item') result.push(node);
   }
   return result;
 }
 
-function bindByExistingTabId(items, tabsById, usedTabIds, bindings) {
+function collectBindableEntries(favorites, pinnedBySpaceOrTree) {
+  const entries = (Array.isArray(favorites) ? favorites : []).map((item) => ({
+    item,
+    spaceId: null,
+  }));
+  if (Array.isArray(pinnedBySpaceOrTree)) {
+    for (const item of flattenPinnedItems(pinnedBySpaceOrTree)) {
+      entries.push({ item, spaceId: null });
+    }
+    return entries;
+  }
+  if (pinnedBySpaceOrTree && typeof pinnedBySpaceOrTree === 'object') {
+    for (const [spaceId, tree] of Object.entries(pinnedBySpaceOrTree)) {
+      for (const item of flattenPinnedItems(tree)) {
+        entries.push({ item, spaceId });
+      }
+    }
+  }
+  return entries;
+}
+
+function bindByExistingTabId(entries, tabsById, usedTabIds, bindings) {
   const existing = bindings && typeof bindings === 'object' ? bindings : {};
   const result = {};
-  for (const item of items) {
+  for (const { item } of entries) {
     const tabId = existing[item.id];
     const tab = tabId !== undefined ? tabsById.get(tabId) : undefined;
     if (tab && !usedTabIds.has(tab.id)) {
@@ -83,17 +100,18 @@ function bindByExistingTabId(items, tabsById, usedTabIds, bindings) {
   return result;
 }
 
-export function reconcileBindings(tabs, favorites, pinnedTree, existingBindings = {}) {
+function matchesTabUrl(tab, targetUrl) {
+  return normalizeUrl(tab.url) === targetUrl || normalizeUrl(tab.pendingUrl) === targetUrl;
+}
+
+export function reconcileBindings(tabs, favorites, pinnedBySpaceOrTree, existingBindings = {}) {
   const safeTabs = Array.isArray(tabs) ? tabs : [];
   const tabsById = new Map(safeTabs.map((tab) => [tab.id, tab]));
-  const allItems = [
-    ...(Array.isArray(favorites) ? favorites : []),
-    ...flattenPinnedItems(pinnedTree),
-  ];
+  const entries = collectBindableEntries(favorites, pinnedBySpaceOrTree);
   const usedTabIds = new Set();
-  const nextBindings = bindByExistingTabId(allItems, tabsById, usedTabIds, existingBindings);
+  const nextBindings = bindByExistingTabId(entries, tabsById, usedTabIds, existingBindings);
 
-  for (const item of allItems) {
+  for (const { item, spaceId } of entries) {
     if (nextBindings[item.id] !== undefined) {
       continue;
     }
@@ -101,9 +119,11 @@ export function reconcileBindings(tabs, favorites, pinnedTree, existingBindings 
     if (!targetUrl) {
       continue;
     }
-    const match = safeTabs.find(
-      (tab) => !usedTabIds.has(tab.id) && normalizeUrl(tab.url) === targetUrl
-    );
+    const match = safeTabs.find((tab) => {
+      if (usedTabIds.has(tab.id)) return false;
+      if (spaceId && parseTabWorkspaceId(tab) !== spaceId) return false;
+      return matchesTabUrl(tab, targetUrl);
+    });
     if (match) {
       nextBindings[item.id] = match.id;
       usedTabIds.add(match.id);

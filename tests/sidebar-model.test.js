@@ -13,9 +13,10 @@ import {
   toggleFolderCollapsed,
 } from '../src/core/sidebar-model.js';
 
-test('normalizeUrl strips hash fragments and trailing slashes safely', () => {
+test('normalizeUrl strips hash fragments, trailing slashes, and leading www.', () => {
   assert.equal(normalizeUrl('https://example.com/docs/#intro'), 'https://example.com/docs');
   assert.equal(normalizeUrl('https://example.com/'), 'https://example.com');
+  assert.equal(normalizeUrl('https://notion.so/'), normalizeUrl('https://www.notion.so/#top'));
   assert.equal(normalizeUrl('https://example.com/search?q=1'), 'https://example.com/search?q=1');
   assert.equal(normalizeUrl(''), '');
 });
@@ -92,4 +93,21 @@ test('classifySpaceTabs filters Today tabs to the active space only', () => {
     result.todayTabs.map((tab) => tab.id),
     [1]
   );
+});
+
+test('reconcileBindings with pinnedBySpace preserves bindings across Spaces and matches pendingUrl', () => {
+  const workPin = createPinnedItemNode('Mail', 'https://gmail.com');
+  const lifePin = createPinnedItemNode('Notion', 'https://notion.so');
+  const pinnedBySpace = {
+    work: [workPin],
+    life: [lifePin],
+  };
+  const tabs = [
+    { id: 101, url: 'https://accounts.google.com/signin', vivExtData: '{"workspaceId":"work"}' },
+    { id: 102, url: '', pendingUrl: 'https://www.notion.so/', vivExtData: '{"workspaceId":"life"}' },
+    { id: 103, url: 'https://www.notion.so/', vivExtData: '{"workspaceId":"work"}' },
+  ];
+  const bindings = reconcileBindings(tabs, [], pinnedBySpace, { [workPin.id]: 101 });
+  assert.equal(bindings[workPin.id], 101);
+  assert.equal(bindings[lifePin.id], 102);
 });
