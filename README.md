@@ -1,0 +1,86 @@
+# ArcReborn
+
+**ArcReborn** is a zero-dependency JavaScript + CSS UI Mod for **Vivaldi** that brings Arc Browser's 3-tier tab management workflow to Vivaldi while keeping 100% of Vivaldi's native features (Extensions, Tab Tiling, Web Panels, Quick Commands, Status Bar, and Workspaces) intact.
+
+## What You Get in v1
+
+- **3-Tier Arc Sidebar**
+  - **Favorites Grid**: Persistent icon tiles across Spaces with active focus ring and drag-to-add support.
+  - **Pinned Tabs & Nested Folders**: Per-Space collapsible folder tree wired to live tabs (click to focus or open, unload/reset without removing, drag & drop between folders).
+  - **Today's Tabs**: Ephemeral tabs for the current Space below a divider with one-click **Clear** (sends tabs to Archive instead of losing them).
+- **Spaces Switcher & Per-Space Themes**: Wired directly to Vivaldi Workspaces (`vivaldi.workspaces.list` + `vivExtData.workspaceId`) with Arc-inspired color presets.
+- **Auto-Archive & Archive Drawer**: Configurable inactivity timeout (`12h`, `24h`, `7d`, `30d`, `Off`) that protects active, audible, pinned, and Favorite tabs, with one-click restore.
+- **Centered Command Bar**: Frosted-glass overlay ranking open tabs, Favorites, Pinned tabs, Spaces, URL navigation, and web search.
+- **Non-Destructive Toggle**: Press `Alt+Shift+A` (or click `⇄`) anytime to swap instantly back to Vivaldi's native tab bar.
+
+## Installation (macOS / Linux / Windows)
+
+> **Important:** ArcReborn does **not** touch `/Applications/Vivaldi.app` until you run `npm run install-vivaldi`. Always preview first with `--dry-run`.
+
+```bash
+# 1. Check detected Vivaldi path and current status
+npm run status-vivaldi
+
+# 2. Preview changes without modifying Vivaldi
+npm run dry-run
+
+# 3. Install (creates window.html.arcreborn.bak before patching)
+npm run install-vivaldi
+```
+
+Restart Vivaldi after installing. To pass a custom Vivaldi resources directory:
+
+```bash
+node scripts/install.mjs install --vivaldi-dir "/path/to/resources/vivaldi"
+```
+
+### After a Vivaldi Update
+
+Vivaldi updates overwrite `window.html` and wipe JS mods. Re-run:
+
+```bash
+npm run install-vivaldi
+```
+
+### Uninstall
+
+```bash
+npm run uninstall-vivaldi
+```
+
+Restores `window.html` from `window.html.arcreborn.bak` and removes the injected `arcreborn/` directory.
+
+## Keyboard Shortcuts
+
+| Shortcut | Action |
+| :--- | :--- |
+| `Cmd+Shift+K` (or `Ctrl+Shift+K`) | Open Centered Command Bar |
+| `Cmd+S` (or `Ctrl+S`, outside inputs) | Collapse / Expand Sidebar |
+| `Alt+Shift+A` | Toggle ArcReborn / Native Vivaldi Tab Bar |
+| `Ctrl+1` … `Ctrl+9` | Switch Spaces (Vivaldi Workspaces) |
+
+> **macOS note on `Cmd+T` / `Cmd+L`:** Vivaldi's native macOS menu bar intercepts `Cmd+T` and `Cmd+L` before page JavaScript receives them. You can use `Cmd+Shift+K` (or the sidebar `+ New Tab` / URL pill buttons) immediately, and optionally remap `Cmd+T` / `Cmd+L` in **Vivaldi Settings → Keyboard** if you prefer them unbound from the native bar.
+
+## Architecture
+
+- `src/constants.js` — centralized storage keys, timeouts, Space color presets, DOM IDs, and patch markers.
+- `src/core/` — pure, DOM-free business logic (`workspace-model.js`, `sidebar-model.js`, `archive-manager.js`, `command-search.js`).
+- `src/adapters/` — guarded wrappers around `chrome.*` and `vivaldi.*` APIs (`vivaldi-adapter.js`, `storage-adapter.js`).
+- `src/ui/` — safe `textContent`-based DOM views (`sidebar-view.js`, `sidebar-sections.js`, `sidebar-favorites.js`, `sidebar-footer.js`, `command-bar-view.js`, `theme-manager.js`, `dom-utils.js`).
+- `src/styles/arc-reborn.css` — layout and Arc styling scoped under `body.arcreborn-active`.
+- `src/actions.js` & `src/main.js` — controller actions, event wiring, auto-archive scheduler, and bootstrap.
+- `scripts/` — idempotent backup/patch/uninstall CLI (`patcher.js`, `install.mjs`).
+- `tests/` — Node built-in test runner suite (`node:test`).
+
+## Development & Debugging
+
+```bash
+npm test
+```
+
+To inspect ArcReborn live inside Vivaldi, open `vivaldi://inspect/#apps`, click **Inspect** on `window.html`, and check `window.__arcReborn` in DevTools Console.
+
+## Known Limitations
+
+- **Per-Space Cookie Isolation**: Vivaldi Workspaces within a single window share one cookie jar. Separate cookies require separate Vivaldi Profile windows.
+- **Vivaldi Updates**: Re-run `npm run install-vivaldi` after Vivaldi updates.

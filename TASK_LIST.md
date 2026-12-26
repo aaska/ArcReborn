@@ -1,15 +1,21 @@
 # ArcReborn Task List
 
 ## To Do
-- [ ] Write constants and pure core modules (`src/constants.js`, `src/core/*`)
-- [ ] Build Vivaldi privileged API adapter (`src/adapters/vivaldi-adapter.js`)
-- [ ] Build UI layer, styles, and bootstrap (`src/ui/*`, `src/styles/arc-reborn.css`, `src/main.js`)
-- [ ] Build safe CLI patcher and installer (`scripts/patcher.js`, `scripts/install.mjs`)
-- [ ] Write and run Node unit tests (`tests/*.test.js`)
-- [ ] Write `README.md` and run final verification checks (`npm test`, `npm run dry-run`, line counts)
+- [ ] (Optional v1.1) Run `npm run install-vivaldi` and live-verify inside Vivaldi `8.3.4191.64`
+- [ ] (Optional v2) Add Arc Peek link preview overlay and edge-hover auto-reveal
+- [ ] (Optional v2) Add Vivaldi Bookmark Folder sync backing for Pinned Tabs & Folders
 
 ## In Progress
-- [ ] Initialize git repository and feature branch (`feature/v1-core-arc-sidebar`)
+- (none)
 
 ## Done
+- [x] Run final verification checks and commit v1 implementation on `feature/v1-core-arc-sidebar`
 - [x] Create project scaffold (`.gitignore`, `package.json`, `TASK_LIST.md`)
+- [x] Initialize git repository and feature branch (`feature/v1-core-arc-sidebar`)
+- [x] Write constants and pure core modules (`src/constants.js`, `src/core/*`)
+- [x] Build Vivaldi privileged API & storage adapters (`src/adapters/*`)
+- [x] Build UI layer, styles, actions, and bootstrap (`src/ui/*`, `src/styles/arc-reborn.css`, `src/actions.js`, `src/main.js`)
+- [x] Build safe CLI patcher and installer (`scripts/patcher.js`, `scripts/install.mjs`)
+- [x] Write Node unit tests (`tests/*.test.js`) — 19/19 passing
+- [x] Refactor oversized files so all JS files are strictly under 300 lines
+- [x] Write `README.md` with install, dry-run, shortcuts, update, and debug instructions
