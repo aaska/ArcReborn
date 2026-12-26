@@ -5,6 +5,7 @@ import {
   SPACE_COLOR_PRESETS,
 } from '../constants.js';
 import { el, renderFavicon, renderWorkspaceIcon } from './dom-utils.js';
+import { parseDragPayload } from './sidebar-favorites.js';
 
 function formatTimeoutLabel(hours) {
   if (hours === 0) {
@@ -120,18 +121,34 @@ export function renderArchiveDrawer(
 export function renderSpacesBar(workspaces, activeSpaceId, actions) {
   const strip = el('div', { className: 'arc-spaces-strip' });
   for (const ws of workspaces) {
-    strip.appendChild(
-      el(
-        'button',
-        {
-          type: 'button',
-          className: `arc-space-btn${ws.id === activeSpaceId ? ' is-active' : ''}`,
-          title: `Switch to ${ws.name}`,
-          onClick: () => actions.onSwitchSpace(ws.id),
+    const btn = el(
+      'button',
+      {
+        type: 'button',
+        className: `arc-space-btn${ws.id === activeSpaceId ? ' is-active' : ''}`,
+        title: `Switch to ${ws.name} (drop tabs here to move)`,
+        onClick: () => actions.onSwitchSpace(ws.id),
+        onDragOver: (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          btn.classList.add('is-drop-target');
         },
-        [renderWorkspaceIcon(ws)]
-      )
+        onDragLeave: () => btn.classList.remove('is-drop-target'),
+        onDrop: (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          btn.classList.remove('is-drop-target');
+          const payload = parseDragPayload(event);
+          if (payload?.kind === 'tab' && payload.tabId !== undefined) {
+            actions.onMoveTabToSpace?.(payload.tabId, ws.id);
+          } else if (payload?.kind === 'pinned-node' && payload.nodeId) {
+            actions.onMovePinnedToSpace?.(payload.nodeId, ws.id);
+          }
+        },
+      },
+      [renderWorkspaceIcon(ws)]
     );
+    strip.appendChild(btn);
   }
   strip.appendChild(
     el(

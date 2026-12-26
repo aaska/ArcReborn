@@ -2,6 +2,8 @@ import { DEFAULT_SPACE_ID, DEFAULT_START_URL } from '../constants.js';
 import {
   parseTabWorkspaceId,
   serializeVivExtData,
+  toVivaldiCreateWorkspaceId,
+  toVivaldiMoveWorkspaceId,
 } from '../core/workspace-model.js';
 
 export {
@@ -14,6 +16,10 @@ export {
 
 function getChrome() {
   return typeof globalThis.chrome === 'object' ? globalThis.chrome : null;
+}
+
+function getVivaldi() {
+  return typeof globalThis.vivaldi === 'object' ? globalThis.vivaldi : null;
 }
 
 function lastErrorMessage() {
@@ -31,11 +37,7 @@ export function getCurrentWindowId() {
   }
   return new Promise((resolve) => {
     windowsApi.getCurrent({}, (win) => {
-      if (lastErrorMessage()) {
-        resolve(undefined);
-        return;
-      }
-      resolve(win?.id);
+      resolve(lastErrorMessage() ? undefined : win?.id);
     });
   });
 }
@@ -117,6 +119,27 @@ export function closeTabs(tabIds) {
   });
 }
 
+export function notifyActiveWorkspace(windowId, spaceId) {
+  const tabsPrivate = getVivaldi()?.tabsPrivate;
+  if (typeof windowId !== 'number' || !tabsPrivate?.notifyActiveWorkspace) {
+    return Promise.resolve(false);
+  }
+  const numericId = toVivaldiCreateWorkspaceId(spaceId) ?? 0;
+  try {
+    const result = tabsPrivate.notifyActiveWorkspace(windowId, numericId);
+    if (result && typeof result.then === 'function') {
+      return result.then(() => true).catch((err) => {
+        console.warn('[ArcReborn] notifyActiveWorkspace failed:', err);
+        return false;
+      });
+    }
+    return Promise.resolve(true);
+  } catch (err) {
+    console.warn('[ArcReborn] notifyActiveWorkspace failed:', err);
+    return Promise.resolve(false);
+  }
+}
+
 function updateTabWorkspace(tabId, existingVivExtData, spaceId) {
   const tabsApi = getChrome()?.tabs;
   if (!tabsApi?.update || !tabId) {
@@ -138,6 +161,38 @@ function updateTabWorkspace(tabId, existingVivExtData, spaceId) {
   });
 }
 
+export async function moveTabToSpace(tabIds, targetSpaceId) {
+  const ids = (Array.isArray(tabIds) ? tabIds : [tabIds]).filter(
+    (id) => typeof id === 'number'
+  );
+  if (ids.length === 0) {
+    return false;
+  }
+  const moveFn = getVivaldi()?.tabsPrivate?.move;
+  if (typeof moveFn === 'function') {
+    const payload = {
+      tabIds: ids,
+      target: 'last',
+      tweaks: ['do-not-reparent', 'allow-pin-mix'],
+      workspaceId: toVivaldiMoveWorkspaceId(targetSpaceId),
+      debug: 'ArcReborn.moveToWorkspace',
+    };
+    try {
+      const result = moveFn(payload);
+      if (result && typeof result.then === 'function') {
+        await result;
+      }
+      return true;
+    } catch (err) {
+      console.warn('[ArcReborn] tabsPrivate.move failed, falling back:', err);
+    }
+  }
+  const results = await Promise.all(
+    ids.map((id) => updateTabWorkspace(id, null, targetSpaceId))
+  );
+  return results.some(Boolean);
+}
+
 export async function createTabInSpace(windowId, url, spaceId = DEFAULT_SPACE_ID) {
   const tabsApi = getChrome()?.tabs;
   if (!tabsApi?.create) {
@@ -147,8 +202,9 @@ export async function createTabInSpace(windowId, url, spaceId = DEFAULT_SPACE_ID
   if (typeof windowId === 'number') {
     createProps.windowId = windowId;
   }
-  if (spaceId && spaceId !== DEFAULT_SPACE_ID) {
-    createProps.vivExtData = serializeVivExtData({}, { workspaceId: spaceId });
+  const vivaldiWorkspaceId = toVivaldiCreateWorkspaceId(spaceId);
+  if (vivaldiWorkspaceId !== undefined) {
+    createProps.workspaceId = vivaldiWorkspaceId;
   }
   const created = await new Promise((resolve) => {
     try {
@@ -160,17 +216,18 @@ export async function createTabInSpace(windowId, url, spaceId = DEFAULT_SPACE_ID
   if (created) {
     return created;
   }
-  delete createProps.vivExtData;
+  delete createProps.workspaceId;
   const fallbackTab = await new Promise((resolve) => {
     tabsApi.create(createProps, (tab) => resolve(lastErrorMessage() ? null : tab ?? null));
   });
-  if (fallbackTab && spaceId && spaceId !== DEFAULT_SPACE_ID) {
-    await updateTabWorkspace(fallbackTab.id, fallbackTab.vivExtData, spaceId);
+  if (fallbackTab && typeof fallbackTab.id === 'number') {
+    await moveTabToSpace([fallbackTab.id], spaceId);
   }
   return fallbackTab;
 }
 
 export async function switchWorkspace(windowId, targetSpaceId, tabs = [], activityMap = {}) {
+  await notifyActiveWorkspace(windowId, targetSpaceId);
   const spaceTabs = tabs.filter((tab) => parseTabWorkspaceId(tab) === targetSpaceId);
   if (spaceTabs.length === 0) {
     return createTabInSpace(windowId, DEFAULT_START_URL, targetSpaceId);
@@ -179,6 +236,15 @@ export async function switchWorkspace(windowId, targetSpaceId, tabs = [], activi
     (a, b) => (activityMap[b.id] || 0) - (activityMap[a.id] || 0)
   );
   return activateTab(sorted[0].id);
+}
+
+export function subscribeTabCreated(onCreated) {
+  const event = getChrome()?.tabs?.onCreated;
+  if (!event?.addListener || typeof onCreated !== 'function') {
+    return () => {};
+  }
+  event.addListener(onCreated);
+  return () => event.removeListener?.(onCreated);
 }
 
 export function subscribeTabEvents(onChange) {

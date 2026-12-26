@@ -15,9 +15,12 @@ import {
   getCurrentWindowId,
   getWorkspaces,
   loadState,
+  moveTabToSpace,
+  notifyActiveWorkspace,
   onWorkspacesChanged,
   queryWindowTabs,
   saveState,
+  subscribeTabCreated,
   subscribeTabEvents,
 } from './adapters/vivaldi-adapter.js';
 import {
@@ -32,10 +35,12 @@ import {
 } from './core/sidebar-model.js';
 import {
   clampSidebarWidth,
+  isNewBlankTab,
   normalizeWorkspaces,
   parseTabWorkspaceId,
   resolveActiveWorkspaceId,
 } from './core/workspace-model.js';
+import { createShortcutHandler } from './shortcuts.js';
 import { createCommandBar } from './ui/command-bar-view.js';
 import { debounce } from './ui/dom-utils.js';
 import { applySidebarWidth } from './ui/sidebar-resizer.js';
@@ -98,11 +103,6 @@ function buildInitialState(windowId, stored, rawWorkspaces) {
   };
 }
 
-function isEditableTarget(target) {
-  const tag = target?.tagName?.toLowerCase();
-  return tag === 'input' || tag === 'textarea' || Boolean(target?.isContentEditable);
-}
-
 async function createController() {
   const [windowId, stored, rawWorkspaces] = await Promise.all([
     getCurrentWindowId(),
@@ -110,6 +110,8 @@ async function createController() {
     getWorkspaces(),
   ]);
   const state = buildInitialState(windowId, stored, rawWorkspaces);
+  let pendingRelocateTabId = null;
+  let relocateTimer = null;
 
   const getPinnedTree = (spaceId = state.activeSpaceId) =>
     Array.isArray(state.pinnedBySpace[spaceId]) ? state.pinnedBySpace[spaceId] : [];
@@ -158,8 +160,34 @@ async function createController() {
         state.activityMap[tab.id] = now;
       }
     }
-    state.activeSpaceId = resolveActiveWorkspaceId(state.tabs, state.activeSpaceId);
+    if (pendingRelocateTabId === null) {
+      state.activeSpaceId = resolveActiveWorkspaceId(state.tabs, state.activeSpaceId);
+    }
     render();
+  }
+
+  async function handleTabCreated(tab) {
+    if (!tab || tab.windowId !== state.windowId || !isNewBlankTab(tab)) {
+      return;
+    }
+    const targetSpaceId = state.activeSpaceId;
+    if (parseTabWorkspaceId(tab) === targetSpaceId) {
+      return;
+    }
+    pendingRelocateTabId = tab.id;
+    clearTimeout(relocateTimer);
+    relocateTimer = setTimeout(() => {
+      pendingRelocateTabId = null;
+    }, 600);
+    try {
+      await moveTabToSpace([tab.id], targetSpaceId);
+      await notifyActiveWorkspace(state.windowId, targetSpaceId);
+      await activateTab(tab.id);
+    } finally {
+      clearTimeout(relocateTimer);
+      pendingRelocateTabId = null;
+      await refreshTabs();
+    }
   }
 
   async function archiveTabs(tabsToArchive) {
@@ -197,6 +225,7 @@ async function createController() {
     getPinnedTree,
     setPinnedTree,
     render,
+    refreshTabs,
     syncBodyClasses,
     updateSettings,
     archiveTabs,
@@ -222,33 +251,18 @@ async function createController() {
       }
     },
   });
+  const handleShortcut = createShortcutHandler({ state, actions, commandBar });
 
-  function handleShortcut(event) {
-    const mod = event.metaKey || event.ctrlKey;
-    const code = event.code;
-    const digitMatch = /^Digit([1-9])$/.exec(code || '');
-    if (event.altKey && event.shiftKey && code === 'KeyA') {
-      event.preventDefault();
-      actions.onToggleMod();
-    } else if ((event.altKey && event.shiftKey && code === 'KeyS') || (mod && event.shiftKey && code === 'KeyS')) {
-      event.preventDefault();
-      actions.onToggleCollapse();
-    } else if (mod && event.shiftKey && code === 'KeyK') {
-      event.preventDefault();
-      commandBar.open('');
-    } else if (mod && !event.shiftKey && code === 'KeyS' && !isEditableTarget(event.target)) {
-      event.preventDefault();
-      actions.onToggleCollapse();
-    } else if (event.ctrlKey && !event.metaKey && digitMatch) {
-      const target = state.workspaces[Number(digitMatch[1]) - 1];
-      if (target) {
-        event.preventDefault();
-        actions.onSwitchSpace(target.id);
-      }
-    }
-  }
-
-  return { state, sidebar, commandBar, refreshTabs, runAutoArchive, handleShortcut, actions };
+  return {
+    state,
+    sidebar,
+    commandBar,
+    refreshTabs,
+    runAutoArchive,
+    handleTabCreated,
+    handleShortcut,
+    actions,
+  };
 }
 
 async function bootstrap() {
@@ -265,6 +279,7 @@ async function bootstrap() {
   document.body.appendChild(controller.commandBar.element);
   document.addEventListener('keydown', controller.handleShortcut, true);
 
+  subscribeTabCreated(controller.handleTabCreated);
   subscribeTabEvents(debounce(controller.refreshTabs, REFRESH_DEBOUNCE_MS));
   onWorkspacesChanged((rawList) => {
     controller.state.workspaces = normalizeWorkspaces(rawList, controller.state.customSpaces);

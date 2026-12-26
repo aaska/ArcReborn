@@ -141,6 +141,40 @@ function hashSpaceId(spaceId) {
   return hash;
 }
 
+export function toVivaldiMoveWorkspaceId(spaceId) {
+  if (!spaceId || spaceId === DEFAULT_SPACE_ID) {
+    return 'window';
+  }
+  const str = String(spaceId).trim();
+  if (!str || str === DEFAULT_SPACE_ID) {
+    return 'window';
+  }
+  return /^\d+$/.test(str) ? Number(str) : str;
+}
+
+export function toVivaldiCreateWorkspaceId(spaceId) {
+  if (!spaceId || spaceId === DEFAULT_SPACE_ID) {
+    return 0;
+  }
+  const str = String(spaceId).trim();
+  if (!str || str === DEFAULT_SPACE_ID) {
+    return 0;
+  }
+  return /^\d+$/.test(str) ? Number(str) : undefined;
+}
+
+export function isNewBlankTab(tab) {
+  const raw = String(tab?.pendingUrl || tab?.url || '').trim().toLowerCase();
+  if (!raw || raw === 'about:blank') {
+    return true;
+  }
+  return (
+    raw.startsWith('vivaldi://newtab') ||
+    raw.startsWith('chrome://newtab') ||
+    raw.startsWith('chrome://vivaldi-webui/startpage')
+  );
+}
+
 export function getSpaceTheme(spaceId, customThemes = {}) {
   const key = typeof spaceId === 'string' && spaceId ? spaceId : DEFAULT_SPACE_ID;
   const preferredId = customThemes && typeof customThemes === 'object'

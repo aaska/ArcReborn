@@ -617,6 +617,13 @@ body.arcreborn-installed:not(.arcreborn-active) .arc-restore-mod-btn {
   box-shadow: inset 0 -2px 0 var(--arc-accent);
 }
 
+.arc-space-btn.is-drop-target {
+  outline: 1.5px dashed var(--arc-accent);
+  background: var(--arc-surface-hover);
+  opacity: 1;
+  transform: scale(1.08);
+}
+
 /* Command Bar Overlay */
 .arc-cmd-overlay {
   position: fixed;

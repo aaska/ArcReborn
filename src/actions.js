@@ -3,6 +3,8 @@ import {
   activateTab,
   closeTabs,
   createTabInSpace,
+  moveTabToSpace,
+  notifyActiveWorkspace,
   saveState,
   saveWorkspacesList,
   switchWorkspace,
@@ -11,6 +13,8 @@ import { isArchivableTab } from './core/archive-manager.js';
 import {
   createFolderNode,
   createPinnedItemNode,
+  findNodeById,
+  flattenPinnedItems,
   insertNode,
   moveNodeToFolder,
   removeNodeById,
@@ -29,6 +33,7 @@ export function createActions({
   getPinnedTree,
   setPinnedTree,
   render,
+  refreshTabs,
   syncBodyClasses,
   updateSettings,
   archiveTabs,
@@ -149,8 +154,55 @@ export function createActions({
       await saveState({ [STORAGE_KEYS.SPACE_THEMES]: state.spaceThemes });
       render();
     },
-    onSwitchSpace: (spaceId) =>
-      switchWorkspace(state.windowId, spaceId, state.tabs, state.activityMap),
+    onSwitchSpace: async (spaceId) => {
+      state.activeSpaceId = spaceId;
+      render();
+      await switchWorkspace(state.windowId, spaceId, state.tabs, state.activityMap);
+    },
+    onMoveTabToSpace: async (tabId, targetSpaceId) => {
+      const tab = state.tabs.find((item) => item.id === tabId);
+      if (!tab || !targetSpaceId || parseTabWorkspaceId(tab) === targetSpaceId) {
+        return;
+      }
+      const sourceSpaceId = parseTabWorkspaceId(tab);
+      const sibling = tab.active
+        ? state.tabs.find((item) => item.id !== tabId && parseTabWorkspaceId(item) === sourceSpaceId)
+        : null;
+      await moveTabToSpace([tabId], targetSpaceId);
+      if (tab.active && sibling) {
+        await activateTab(sibling.id);
+      } else if (tab.active) {
+        state.activeSpaceId = targetSpaceId;
+        await notifyActiveWorkspace(state.windowId, targetSpaceId);
+      }
+      await refreshTabs();
+    },
+    onMovePinnedToSpace: async (nodeId, targetSpaceId) => {
+      const sourceSpaceId = state.activeSpaceId;
+      if (!nodeId || !targetSpaceId || targetSpaceId === sourceSpaceId) {
+        return;
+      }
+      const sourceTree = getPinnedTree(sourceSpaceId);
+      const node = findNodeById(sourceTree, nodeId);
+      if (!node) {
+        return;
+      }
+      const targetTree = getPinnedTree(targetSpaceId);
+      state.pinnedBySpace = {
+        ...state.pinnedBySpace,
+        [sourceSpaceId]: removeNodeById(sourceTree, nodeId),
+        [targetSpaceId]: insertNode(targetTree, null, node),
+      };
+      await saveState({ [STORAGE_KEYS.PINNED_BY_SPACE]: state.pinnedBySpace });
+      const items = node.type === 'folder' ? flattenPinnedItems(node.children) : [node];
+      const liveIds = items
+        .map((item) => state.bindings[item.id])
+        .filter((id) => typeof id === 'number');
+      if (liveIds.length > 0) {
+        await moveTabToSpace(liveIds, targetSpaceId);
+      }
+      await refreshTabs();
+    },
     onCreateSpace: async () => {
       const rawName = globalThis.prompt?.('New Space name:', '');
       const name = rawName?.trim();
@@ -161,10 +213,13 @@ export function createActions({
         id: String(Date.now()),
         name,
         icon: name[0].toUpperCase(),
+        iconType: 'text',
+        svgMarkup: '',
         isDefault: false,
       };
       state.customSpaces = [...state.customSpaces, newSpace];
       state.workspaces = normalizeWorkspaces(state.workspaces, state.customSpaces);
+      state.activeSpaceId = newSpace.id;
       await saveState({ [STORAGE_KEYS.CUSTOM_SPACES]: state.customSpaces });
       await saveWorkspacesList(state.workspaces);
       render();
@@ -176,9 +231,9 @@ export function createActions({
       }
       state.customSpaces = state.customSpaces.filter((ws) => ws.id !== spaceId);
       state.workspaces = state.workspaces.filter((ws) => ws.id !== spaceId);
+      state.activeSpaceId = DEFAULT_SPACE_ID;
       await saveState({ [STORAGE_KEYS.CUSTOM_SPACES]: state.customSpaces });
       await saveWorkspacesList(state.workspaces);
-      state.activeSpaceId = DEFAULT_SPACE_ID;
       render();
       await switchWorkspace(state.windowId, DEFAULT_SPACE_ID, state.tabs, state.activityMap);
     },

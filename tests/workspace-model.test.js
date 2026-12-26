@@ -10,10 +10,13 @@ import {
 import {
   clampSidebarWidth,
   getSpaceTheme,
+  isNewBlankTab,
   normalizeWorkspaces,
   parseTabWorkspaceId,
   resolveActiveWorkspaceId,
   serializeVivExtData,
+  toVivaldiCreateWorkspaceId,
+  toVivaldiMoveWorkspaceId,
 } from '../src/core/workspace-model.js';
 
 test('parseTabWorkspaceId handles string, numeric, object, missing, and malformed values', () => {
@@ -104,4 +107,24 @@ test('getSpaceTheme uses custom theme preset or deterministic fallback', () => {
     getSpaceTheme('work', { work: 'unknown' }).id,
     getSpaceTheme('work', {}).id
   );
+});
+
+test('toVivaldiMoveWorkspaceId and toVivaldiCreateWorkspaceId map default and numeric IDs', () => {
+  assert.equal(toVivaldiMoveWorkspaceId(DEFAULT_SPACE_ID), 'window');
+  assert.equal(toVivaldiMoveWorkspaceId(''), 'window');
+  assert.strictEqual(toVivaldiMoveWorkspaceId('1735249000123'), 1735249000123);
+  assert.equal(toVivaldiMoveWorkspaceId('custom'), 'custom');
+
+  assert.strictEqual(toVivaldiCreateWorkspaceId(DEFAULT_SPACE_ID), 0);
+  assert.strictEqual(toVivaldiCreateWorkspaceId('1735249000123'), 1735249000123);
+  assert.equal(toVivaldiCreateWorkspaceId('custom'), undefined);
+});
+
+test('isNewBlankTab detects empty, about:blank, and Vivaldi/Chrome startpages', () => {
+  assert.equal(isNewBlankTab({ url: '' }), true);
+  assert.equal(isNewBlankTab({ pendingUrl: 'about:blank' }), true);
+  assert.equal(isNewBlankTab({ url: 'vivaldi://newtab/' }), true);
+  assert.equal(isNewBlankTab({ url: 'chrome://newtab' }), true);
+  assert.equal(isNewBlankTab({ url: 'chrome://vivaldi-webui/startpage?section=Speed-dials' }), true);
+  assert.equal(isNewBlankTab({ url: 'https://github.com' }), false);
 });
