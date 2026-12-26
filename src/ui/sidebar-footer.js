@@ -1,0 +1,127 @@
+import {
+  ARCHIVE_TIMEOUT_OPTIONS,
+  DOM_IDS,
+  SPACE_COLOR_PRESETS,
+} from '../constants.js';
+import { el, renderFavicon } from './dom-utils.js';
+
+function formatTimeoutLabel(hours) {
+  if (hours === 0) {
+    return 'Off';
+  }
+  if (hours < 24) {
+    return `${hours}h`;
+  }
+  return `${Math.round(hours / 24)}d`;
+}
+
+export function renderArchiveDrawer(archive, settings, currentThemeId, actions) {
+  const timeoutRow = el('div', { className: 'arc-timeout-group' });
+  for (const hours of ARCHIVE_TIMEOUT_OPTIONS) {
+    timeoutRow.appendChild(
+      el(
+        'button',
+        {
+          type: 'button',
+          className: `arc-pill-btn${settings.archiveHours === hours ? ' is-active' : ''}`,
+          onClick: () => actions.onChangeArchiveHours(hours),
+        },
+        [formatTimeoutLabel(hours)]
+      )
+    );
+  }
+
+  const swatchRow = el('div', { className: 'arc-swatch-row' });
+  for (const preset of SPACE_COLOR_PRESETS) {
+    swatchRow.appendChild(
+      el('button', {
+        type: 'button',
+        className: `arc-swatch${currentThemeId === preset.id ? ' is-active' : ''}`,
+        style: `background-color: ${preset.accent};`,
+        title: preset.name,
+        onClick: () => actions.onSelectSpaceTheme(preset.id),
+      })
+    );
+  }
+
+  const list = el('div', { className: 'arc-archive-list' });
+  if (archive.length === 0) {
+    list.appendChild(el('div', { className: 'arc-archive-empty' }, ['Archive is empty.']));
+  } else {
+    for (const entry of archive.slice(0, 40)) {
+      list.appendChild(
+        el(
+          'button',
+          {
+            type: 'button',
+            className: 'arc-archive-row',
+            title: `Restore ${entry.url}`,
+            onClick: () => actions.onRestoreArchived(entry),
+          },
+          [
+            renderFavicon(entry),
+            el('span', { className: 'arc-item-title' }, [entry.title || entry.url]),
+            el('span', { className: 'arc-restore-label' }, ['Restore']),
+          ]
+        )
+      );
+    }
+  }
+
+  return el('div', { id: DOM_IDS.ARCHIVE_DRAWER, className: 'arc-archive-drawer' }, [
+    el('div', { className: 'arc-drawer-section' }, [
+      el('div', { className: 'arc-drawer-title' }, ['Space Color']),
+      swatchRow,
+    ]),
+    el('div', { className: 'arc-drawer-section' }, [
+      el('div', { className: 'arc-drawer-title' }, ['Auto-Archive After']),
+      timeoutRow,
+    ]),
+    el('div', { className: 'arc-drawer-section arc-archive-header' }, [
+      el('span', { className: 'arc-drawer-title' }, [`Archived Tabs (${archive.length})`]),
+      archive.length > 0
+        ? el(
+            'button',
+            {
+              type: 'button',
+              className: 'arc-text-btn',
+              onClick: () => actions.onClearArchive(),
+            },
+            ['Clear All']
+          )
+        : null,
+    ]),
+    list,
+  ]);
+}
+
+export function renderSpacesBar(workspaces, activeSpaceId, actions) {
+  const strip = el('div', { className: 'arc-spaces-strip' });
+  for (const ws of workspaces) {
+    strip.appendChild(
+      el(
+        'button',
+        {
+          type: 'button',
+          className: `arc-space-btn${ws.id === activeSpaceId ? ' is-active' : ''}`,
+          title: ws.name,
+          onClick: () => actions.onSwitchSpace(ws.id),
+        },
+        [ws.icon]
+      )
+    );
+  }
+  return el('div', { className: 'arc-bottom-bar' }, [
+    strip,
+    el(
+      'button',
+      {
+        type: 'button',
+        className: 'arc-icon-btn arc-mod-toggle',
+        title: 'Toggle Native Vivaldi Tab Bar (Alt+Shift+A)',
+        onClick: () => actions.onToggleMod(),
+      },
+      ['⇄']
+    ),
+  ]);
+}

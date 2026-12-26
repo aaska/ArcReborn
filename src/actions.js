@@ -1,0 +1,137 @@
+import { STORAGE_KEYS } from '../constants.js';
+import {
+  activateTab,
+  closeTabs,
+  createTabInSpace,
+  saveState,
+  switchWorkspace,
+} from './adapters/vivaldi-adapter.js';
+import { isArchivableTab } from './core/archive-manager.js';
+import {
+  createFolderNode,
+  createPinnedItemNode,
+  insertNode,
+  moveNodeToFolder,
+  removeNodeById,
+  renameNode,
+  toggleFolderCollapsed,
+} from './core/sidebar-model.js';
+import { parseTabWorkspaceId } from './core/workspace-model.js';
+
+export function createActions({
+  state,
+  getPinnedTree,
+  setPinnedTree,
+  render,
+  syncBodyClasses,
+  updateSettings,
+  archiveTabs,
+  openCommandBar,
+}) {
+  const actions = {
+    onRequestRender: () => render(),
+    onOpenCommandBar: (initial = '') => openCommandBar(initial),
+    onCopyUrl: (url) => navigator.clipboard?.writeText(url).catch(() => {}),
+    onToggleCollapse: () => {
+      state.collapsed = !state.collapsed;
+      saveState({ [STORAGE_KEYS.SIDEBAR_STATE]: { collapsed: state.collapsed } });
+      syncBodyClasses();
+    },
+    onToggleMod: () => updateSettings({ activeMod: !state.settings.activeMod }),
+    onActivateTab: (tabId) => activateTab(tabId),
+    onCloseTab: (tabId) => closeTabs([tabId]),
+    onOpenFavorite: (fav) => (fav.liveTab
+      ? activateTab(fav.liveTab.id)
+      : createTabInSpace(state.windowId, fav.url, state.activeSpaceId)),
+    onRemoveOrUnloadFavorite: async (fav) => {
+      if (fav.liveTab) {
+        await closeTabs([fav.liveTab.id]);
+        return;
+      }
+      state.favorites = state.favorites.filter((item) => item.id !== fav.id);
+      await saveState({ [STORAGE_KEYS.FAVORITES]: state.favorites });
+      render();
+    },
+    onAddFavoriteFromTab: async (tabId) => {
+      const tab = state.tabs.find((item) => item.id === tabId);
+      if (!tab?.url) {
+        return;
+      }
+      state.favorites = [
+        ...state.favorites,
+        createPinnedItemNode(tab.title, tab.url, tab.favIconUrl),
+      ];
+      await saveState({ [STORAGE_KEYS.FAVORITES]: state.favorites });
+      render();
+    },
+    onOpenPinned: (item) => (item.liveTab
+      ? activateTab(item.liveTab.id)
+      : createTabInSpace(state.windowId, item.url, state.activeSpaceId)),
+    onUnloadPinned: (item) => (item.liveTab ? closeTabs([item.liveTab.id]) : null),
+    onPinTab: async (tabId, folderId = null) => {
+      const tab = state.tabs.find((item) => item.id === tabId);
+      if (!tab?.url) {
+        return;
+      }
+      const node = createPinnedItemNode(tab.title, tab.url, tab.favIconUrl);
+      await setPinnedTree(insertNode(getPinnedTree(), folderId, node));
+      render();
+    },
+    onCreateFolder: async () => {
+      const name = globalThis.prompt?.('Folder name:', 'New Folder');
+      if (!name?.trim()) {
+        return;
+      }
+      await setPinnedTree(insertNode(getPinnedTree(), null, createFolderNode(name)));
+      render();
+    },
+    onRenameFolder: async (folder) => {
+      const name = globalThis.prompt?.('Rename folder:', folder.title);
+      if (!name?.trim()) {
+        return;
+      }
+      await setPinnedTree(renameNode(getPinnedTree(), folder.id, name));
+      render();
+    },
+    onToggleFolder: async (folderId) => {
+      await setPinnedTree(toggleFolderCollapsed(getPinnedTree(), folderId));
+      render();
+    },
+    onDeleteNode: async (nodeId) => {
+      await setPinnedTree(removeNodeById(getPinnedTree(), nodeId));
+      render();
+    },
+    onDropIntoFolder: async (payload, folderId) => {
+      if (payload?.kind === 'tab') {
+        await actions.onPinTab(payload.tabId, folderId);
+      } else if (payload?.kind === 'pinned-node') {
+        await setPinnedTree(moveNodeToFolder(getPinnedTree(), payload.nodeId, folderId));
+        render();
+      }
+    },
+    onClearToday: () => {
+      const boundIds = new Set(Object.values(state.bindings));
+      const targets = state.tabs.filter(
+        (tab) => parseTabWorkspaceId(tab) === state.activeSpaceId && isArchivableTab(tab, boundIds)
+      );
+      archiveTabs(targets);
+    },
+    onRestoreArchived: (entry) =>
+      createTabInSpace(state.windowId, entry.url, entry.spaceId || state.activeSpaceId),
+    onClearArchive: async () => {
+      state.archive = [];
+      await saveState({ [STORAGE_KEYS.ARCHIVE]: state.archive });
+      render();
+    },
+    onChangeArchiveHours: (hours) => updateSettings({ archiveHours: hours }),
+    onSelectSpaceTheme: async (themeId) => {
+      state.spaceThemes = { ...state.spaceThemes, [state.activeSpaceId]: themeId };
+      await saveState({ [STORAGE_KEYS.SPACE_THEMES]: state.spaceThemes });
+      render();
+    },
+    onSwitchSpace: (spaceId) =>
+      switchWorkspace(state.windowId, spaceId, state.tabs, state.activityMap),
+  };
+
+  return actions;
+}
