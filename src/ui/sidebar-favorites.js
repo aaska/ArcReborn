@@ -22,6 +22,32 @@ export function parseDragPayload(event) {
   }
 }
 
+export function clearDropClasses(node) {
+  node.classList.remove('is-drop-before', 'is-drop-after', 'is-drop-target');
+}
+
+export function getVerticalDropZone(event, node, allowInside = false) {
+  const rect = node.getBoundingClientRect();
+  const ratio = rect.height > 0 ? (event.clientY - rect.top) / rect.height : 0.5;
+  if (allowInside && ratio >= 0.25 && ratio <= 0.75) {
+    return 'inside';
+  }
+  return ratio < 0.5 ? 'before' : 'after';
+}
+
+export function applyDropClass(node, zone) {
+  clearDropClasses(node);
+  if (zone === 'before') node.classList.add('is-drop-before');
+  else if (zone === 'after') node.classList.add('is-drop-after');
+  else node.classList.add('is-drop-target');
+}
+
+function getHorizontalDropZone(event, node) {
+  const rect = node.getBoundingClientRect();
+  const ratio = rect.width > 0 ? (event.clientX - rect.left) / rect.width : 0.5;
+  return ratio < 0.5 ? 'before' : 'after';
+}
+
 export function renderFavoritesSection(favoriteEntries, actions) {
   const grid = el('div', {
     className: 'arc-favorites-grid',
@@ -54,6 +80,24 @@ export function renderFavoritesSection(favoriteEntries, actions) {
         className: `arc-fav-tile${fav.isActive ? ' is-active' : ''}${fav.liveTab ? ' is-loaded' : ''}`,
         title: fav.title || fav.url,
         onClick: () => actions.onOpenFavorite(fav),
+        onDragOver: (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          applyDropClass(tile, getHorizontalDropZone(event, tile));
+        },
+        onDragLeave: () => clearDropClasses(tile),
+        onDrop: (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const zone = getHorizontalDropZone(event, tile);
+          clearDropClasses(tile);
+          const payload = parseDragPayload(event);
+          if (payload?.kind === 'favorite' && payload.itemId) {
+            actions.onReorderFavorite?.(payload.itemId, fav.id, zone);
+          } else if (payload?.kind === 'tab' && payload.tabId !== undefined) {
+            actions.onAddFavoriteFromTab(payload.tabId);
+          }
+        },
       },
       [
         renderFavicon(fav),
@@ -72,6 +116,7 @@ export function renderFavoritesSection(favoriteEntries, actions) {
         ),
       ]
     );
+    attachDragPayload(tile, { kind: 'favorite', itemId: fav.id });
     grid.appendChild(tile);
   }
   return grid;

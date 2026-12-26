@@ -1,0 +1,141 @@
+import { DEFAULT_SPACE_ID, STORAGE_KEYS } from './constants.js';
+import {
+  activateTab,
+  moveTabToSpace,
+  notifyActiveWorkspace,
+  saveState,
+  saveWorkspacesList,
+  switchWorkspace,
+} from './adapters/vivaldi-adapter.js';
+import {
+  mergeImportIntoState,
+  parseImportPayload,
+} from './core/import-parser.js';
+import {
+  findNodeById,
+  flattenPinnedItems,
+  insertNode,
+  removeNodeById,
+} from './core/sidebar-model.js';
+import {
+  normalizeWorkspaces,
+  parseTabWorkspaceId,
+} from './core/workspace-model.js';
+
+export function createSpaceActions({ state, getPinnedTree, render, refreshTabs }) {
+  return {
+    onSwitchSpace: async (spaceId) => {
+      state.activeSpaceId = spaceId;
+      render();
+      await switchWorkspace(state.windowId, spaceId, state.tabs, state.activityMap);
+    },
+    onMoveTabToSpace: async (tabId, targetSpaceId) => {
+      const tab = state.tabs.find((item) => item.id === tabId);
+      if (!tab || !targetSpaceId || parseTabWorkspaceId(tab) === targetSpaceId) {
+        return;
+      }
+      const sourceSpaceId = parseTabWorkspaceId(tab);
+      const sibling = tab.active
+        ? state.tabs.find((item) => item.id !== tabId && parseTabWorkspaceId(item) === sourceSpaceId)
+        : null;
+      await moveTabToSpace([tabId], targetSpaceId);
+      if (tab.active && sibling) {
+        await activateTab(sibling.id);
+      } else if (tab.active) {
+        state.activeSpaceId = targetSpaceId;
+        await notifyActiveWorkspace(state.windowId, targetSpaceId);
+      }
+      await refreshTabs();
+    },
+    onMovePinnedToSpace: async (nodeId, targetSpaceId) => {
+      const sourceSpaceId = state.activeSpaceId;
+      if (!nodeId || !targetSpaceId || targetSpaceId === sourceSpaceId) {
+        return;
+      }
+      const sourceTree = getPinnedTree(sourceSpaceId);
+      const node = findNodeById(sourceTree, nodeId);
+      if (!node) {
+        return;
+      }
+      const targetTree = getPinnedTree(targetSpaceId);
+      state.pinnedBySpace = {
+        ...state.pinnedBySpace,
+        [sourceSpaceId]: removeNodeById(sourceTree, nodeId),
+        [targetSpaceId]: insertNode(targetTree, null, node),
+      };
+      await saveState({ [STORAGE_KEYS.PINNED_BY_SPACE]: state.pinnedBySpace });
+      const items = node.type === 'folder' ? flattenPinnedItems(node.children) : [node];
+      const liveIds = items
+        .map((item) => state.bindings[item.id])
+        .filter((id) => typeof id === 'number');
+      if (liveIds.length > 0) {
+        await moveTabToSpace(liveIds, targetSpaceId);
+      }
+      await refreshTabs();
+    },
+    onCreateSpace: async () => {
+      const rawName = globalThis.prompt?.('New Space name:', '');
+      const name = rawName?.trim();
+      if (!name) {
+        return;
+      }
+      const newSpace = {
+        id: String(Date.now()),
+        name,
+        icon: name[0].toUpperCase(),
+        iconType: 'text',
+        svgMarkup: '',
+        isDefault: false,
+      };
+      state.customSpaces = [...state.customSpaces, newSpace];
+      state.workspaces = normalizeWorkspaces(state.workspaces, state.customSpaces);
+      state.activeSpaceId = newSpace.id;
+      await saveState({ [STORAGE_KEYS.CUSTOM_SPACES]: state.customSpaces });
+      await saveWorkspacesList(state.workspaces);
+      render();
+      await switchWorkspace(state.windowId, newSpace.id, state.tabs, state.activityMap);
+    },
+    onImportSpaces: async (rawText) => {
+      try {
+        const bundle = parseImportPayload(rawText);
+        const merged = mergeImportIntoState({
+          bundle,
+          existingWorkspaces: state.workspaces,
+          existingCustomSpaces: state.customSpaces,
+          existingFavorites: state.favorites,
+          existingPinnedBySpace: state.pinnedBySpace,
+          existingSpaceThemes: state.spaceThemes,
+        });
+        state.customSpaces = merged.customSpaces;
+        state.workspaces = merged.workspaces;
+        state.favorites = merged.favorites;
+        state.pinnedBySpace = merged.pinnedBySpace;
+        state.spaceThemes = merged.spaceThemes;
+        const { spacesAdded, spacesMerged, favoritesAdded, itemsAdded } = merged.summary;
+        state.importStatus = `Done: +${spacesAdded} spaces (${spacesMerged} merged), +${favoritesAdded} favorites, +${itemsAdded} pins`;
+        await saveState({
+          [STORAGE_KEYS.CUSTOM_SPACES]: state.customSpaces,
+          [STORAGE_KEYS.FAVORITES]: state.favorites,
+          [STORAGE_KEYS.PINNED_BY_SPACE]: state.pinnedBySpace,
+          [STORAGE_KEYS.SPACE_THEMES]: state.spaceThemes,
+        });
+        await saveWorkspacesList(state.workspaces);
+      } catch (err) {
+        state.importStatus = `Import failed: ${err.message}`;
+      }
+      render();
+    },
+    onDeleteSpace: async (spaceId) => {
+      if (!spaceId || spaceId === DEFAULT_SPACE_ID) {
+        return;
+      }
+      state.customSpaces = state.customSpaces.filter((ws) => ws.id !== spaceId);
+      state.workspaces = state.workspaces.filter((ws) => ws.id !== spaceId);
+      state.activeSpaceId = DEFAULT_SPACE_ID;
+      await saveState({ [STORAGE_KEYS.CUSTOM_SPACES]: state.customSpaces });
+      await saveWorkspacesList(state.workspaces);
+      render();
+      await switchWorkspace(state.windowId, DEFAULT_SPACE_ID, state.tabs, state.activityMap);
+    },
+  };
+}

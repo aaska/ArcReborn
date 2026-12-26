@@ -1,7 +1,29 @@
 import { el, renderFavicon } from './dom-utils.js';
-import { attachDragPayload, parseDragPayload } from './sidebar-favorites.js';
+import {
+  applyDropClass,
+  attachDragPayload,
+  clearDropClasses,
+  getVerticalDropZone,
+  parseDragPayload,
+} from './sidebar-favorites.js';
 
 export { renderFavoritesSection, parseDragPayload } from './sidebar-favorites.js';
+
+function attachRowDrop(node, allowInside, onDropZone) {
+  node.addEventListener('dragover', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    applyDropClass(node, getVerticalDropZone(event, node, allowInside));
+  });
+  node.addEventListener('dragleave', () => clearDropClasses(node));
+  node.addEventListener('drop', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const zone = getVerticalDropZone(event, node, allowInside);
+    clearDropClasses(node);
+    onDropZone(parseDragPayload(event), zone);
+  });
+}
 
 function renderPinnedItemNode(item, depth, actions) {
   const row = el(
@@ -49,6 +71,9 @@ function renderPinnedItemNode(item, depth, actions) {
     ]
   );
   attachDragPayload(row, { kind: 'pinned-node', nodeId: item.id });
+  attachRowDrop(row, false, (payload, zone) => {
+    actions.onReorderPinned?.(payload, item.id, zone);
+  });
   return row;
 }
 
@@ -60,19 +85,6 @@ function renderPinnedFolderNode(folder, depth, actions) {
       className: 'arc-item-row arc-folder-row',
       style: `padding-left: ${8 + depth * 14}px`,
       onClick: () => actions.onToggleFolder(folder.id),
-      onDragOver: (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        header.classList.add('is-drop-target');
-      },
-      onDragLeave: () => header.classList.remove('is-drop-target'),
-      onDrop: (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        header.classList.remove('is-drop-target');
-        const payload = parseDragPayload(event);
-        actions.onDropIntoFolder(payload, folder.id);
-      },
     },
     [
       el('span', { className: 'arc-folder-chevron' }, [folder.collapsed ? '▸' : '▾']),
@@ -108,6 +120,9 @@ function renderPinnedFolderNode(folder, depth, actions) {
     ]
   );
   attachDragPayload(header, { kind: 'pinned-node', nodeId: folder.id });
+  attachRowDrop(header, true, (payload, zone) => {
+    actions.onReorderPinned?.(payload, folder.id, zone);
+  });
   wrapper.appendChild(header);
 
   if (!folder.collapsed && Array.isArray(folder.children)) {
@@ -135,8 +150,7 @@ export function renderPinnedSection(spaceName, pinnedTree, actions) {
     onDrop: (event) => {
       event.preventDefault();
       section.classList.remove('is-drop-target');
-      const payload = parseDragPayload(event);
-      actions.onDropIntoFolder(payload, null);
+      actions.onDropIntoFolder(parseDragPayload(event), null);
     },
   });
 
@@ -240,6 +254,11 @@ export function renderTodaySection(todayTabs, actions) {
       ]
     );
     attachDragPayload(row, { kind: 'tab', tabId: tab.id });
+    attachRowDrop(row, false, (payload, zone) => {
+      if (payload?.kind === 'tab' && payload.tabId !== undefined) {
+        actions.onReorderTab?.(payload.tabId, tab.id, zone);
+      }
+    });
     section.appendChild(row);
   }
   return section;

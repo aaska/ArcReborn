@@ -344,6 +344,22 @@ body.arcreborn-installed:not(.arcreborn-active) .arc-restore-mod-btn {
   opacity: 0.45;
 }
 
+.arc-item-row.is-drop-before {
+  box-shadow: inset 0 2px 0 var(--arc-accent);
+}
+
+.arc-item-row.is-drop-after {
+  box-shadow: inset 0 -2px 0 var(--arc-accent);
+}
+
+.arc-fav-tile.is-drop-before {
+  box-shadow: inset 2px 0 0 var(--arc-accent);
+}
+
+.arc-fav-tile.is-drop-after {
+  box-shadow: inset -2px 0 0 var(--arc-accent);
+}
+
 .arc-item-title {
   flex: 1;
   min-width: 0;

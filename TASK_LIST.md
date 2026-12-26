@@ -17,6 +17,7 @@
 - [x] Add Dia `Bookmarks` & Arc `StorableSidebar.json` workspace importer (`src/core/import-parser.js`, `scripts/export-spaces.mjs`, and `Import Dia / Arc JSON` button in `◫` drawer)
 - [x] Fix website favicons (`src/core/favicon-url.js`) with `liveTab.favIconUrl` → stored favicon → Google S2 → Vivaldi `chrome://favicon2` → `/favicon.ico` multi-fallback loading
 - [x] Fix Pinned/Favorite clicks opening duplicate tabs (bind newly created & pinned tabs immediately, double-click guard, multi-Space binding preservation, `pendingUrl` & `www.` normalization)
+- [x] Enable drag-and-drop reordering within a Space for Today tabs (`chrome.tabs.move`), Pinned items/folders (`before`/`after`/`inside`), and Favorites tiles
 - [x] Create project scaffold (`.gitignore`, `package.json`, `TASK_LIST.md`)
 - [x] Initialize git repository and feature branch (`feature/v1-core-arc-sidebar`)
 - [x] Write constants and pure core modules (`src/constants.js`, `src/core/*`)

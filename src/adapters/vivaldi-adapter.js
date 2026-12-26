@@ -161,6 +161,24 @@ function updateTabWorkspace(tabId, existingVivExtData, spaceId) {
   });
 }
 
+export function moveTabToIndex(tabId, index) {
+  const tabsApi = getChrome()?.tabs;
+  if (!tabsApi?.move || typeof tabId !== 'number' || !Number.isInteger(index) || index < 0) {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    tabsApi.move(tabId, { index }, (tab) => {
+      const err = lastErrorMessage();
+      if (err) {
+        console.warn('[ArcReborn] tabs.move failed:', err);
+        resolve(null);
+        return;
+      }
+      resolve(tab ?? null);
+    });
+  });
+}
+
 export async function moveTabToSpace(tabIds, targetSpaceId) {
   const ids = (Array.isArray(tabIds) ? tabIds : [tabIds]).filter(
     (id) => typeof id === 'number'
