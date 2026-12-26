@@ -31,12 +31,14 @@ import {
   reconcileBindings,
 } from './core/sidebar-model.js';
 import {
+  clampSidebarWidth,
   normalizeWorkspaces,
   parseTabWorkspaceId,
   resolveActiveWorkspaceId,
 } from './core/workspace-model.js';
 import { createCommandBar } from './ui/command-bar-view.js';
 import { debounce } from './ui/dom-utils.js';
+import { applySidebarWidth } from './ui/sidebar-resizer.js';
 import { createSidebarView } from './ui/sidebar-view.js';
 import { applySpaceTheme } from './ui/theme-manager.js';
 
@@ -62,40 +64,43 @@ function waitForElement(selector, timeoutMs = BOOTSTRAP_TIMEOUT_MS) {
   });
 }
 
-function isEditableTarget(target) {
-  if (!target) {
-    return false;
-  }
-  const tag = target.tagName?.toLowerCase();
-  return tag === 'input' || tag === 'textarea' || Boolean(target.isContentEditable);
+function isObjectRecord(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
 function buildInitialState(windowId, stored, rawWorkspaces) {
+  const customSpaces = Array.isArray(stored[STORAGE_KEYS.CUSTOM_SPACES])
+    ? stored[STORAGE_KEYS.CUSTOM_SPACES]
+    : [];
+  const sidebarState = stored[STORAGE_KEYS.SIDEBAR_STATE];
   return {
     windowId,
     tabs: [],
-    workspaces: normalizeWorkspaces(rawWorkspaces),
+    customSpaces,
+    workspaces: normalizeWorkspaces(rawWorkspaces, customSpaces),
     activeSpaceId: DEFAULT_SPACE_ID,
     favorites: Array.isArray(stored[STORAGE_KEYS.FAVORITES]) ? stored[STORAGE_KEYS.FAVORITES] : [],
-    pinnedBySpace:
-      stored[STORAGE_KEYS.PINNED_BY_SPACE] && typeof stored[STORAGE_KEYS.PINNED_BY_SPACE] === 'object'
-        ? stored[STORAGE_KEYS.PINNED_BY_SPACE]
-        : {},
-    spaceThemes:
-      stored[STORAGE_KEYS.SPACE_THEMES] && typeof stored[STORAGE_KEYS.SPACE_THEMES] === 'object'
-        ? stored[STORAGE_KEYS.SPACE_THEMES]
-        : {},
+    pinnedBySpace: isObjectRecord(stored[STORAGE_KEYS.PINNED_BY_SPACE])
+      ? stored[STORAGE_KEYS.PINNED_BY_SPACE]
+      : {},
+    spaceThemes: isObjectRecord(stored[STORAGE_KEYS.SPACE_THEMES])
+      ? stored[STORAGE_KEYS.SPACE_THEMES]
+      : {},
     archive: Array.isArray(stored[STORAGE_KEYS.ARCHIVE]) ? stored[STORAGE_KEYS.ARCHIVE] : [],
     settings: {
       ...DEFAULT_SETTINGS,
-      ...(stored[STORAGE_KEYS.SETTINGS] && typeof stored[STORAGE_KEYS.SETTINGS] === 'object'
-        ? stored[STORAGE_KEYS.SETTINGS]
-        : {}),
+      ...(isObjectRecord(stored[STORAGE_KEYS.SETTINGS]) ? stored[STORAGE_KEYS.SETTINGS] : {}),
     },
-    collapsed: Boolean(stored[STORAGE_KEYS.SIDEBAR_STATE]?.collapsed),
+    collapsed: Boolean(sidebarState?.collapsed),
+    sidebarWidth: clampSidebarWidth(sidebarState?.width),
     bindings: {},
     activityMap: {},
   };
+}
+
+function isEditableTarget(target) {
+  const tag = target?.tagName?.toLowerCase();
+  return tag === 'input' || tag === 'textarea' || Boolean(target?.isContentEditable);
 }
 
 async function createController() {
@@ -106,15 +111,13 @@ async function createController() {
   ]);
   const state = buildInitialState(windowId, stored, rawWorkspaces);
 
-  function getPinnedTree(spaceId = state.activeSpaceId) {
-    const list = state.pinnedBySpace[spaceId];
-    return Array.isArray(list) ? list : [];
-  }
+  const getPinnedTree = (spaceId = state.activeSpaceId) =>
+    Array.isArray(state.pinnedBySpace[spaceId]) ? state.pinnedBySpace[spaceId] : [];
 
-  function setPinnedTree(nextTree, spaceId = state.activeSpaceId) {
+  const setPinnedTree = (nextTree, spaceId = state.activeSpaceId) => {
     state.pinnedBySpace = { ...state.pinnedBySpace, [spaceId]: nextTree };
     return saveState({ [STORAGE_KEYS.PINNED_BY_SPACE]: state.pinnedBySpace });
-  }
+  };
 
   function syncBodyClasses() {
     document.body.classList.toggle(DOM_IDS.ACTIVE_CLASS, Boolean(state.settings.activeMod));
@@ -133,9 +136,8 @@ async function createController() {
       bindings: state.bindings,
     });
     const theme = applySpaceTheme(state.activeSpaceId, state.spaceThemes);
-    const activeTab = state.tabs.find((tab) => tab.active) ?? null;
     sidebar.render({
-      activeTab,
+      activeTab: state.tabs.find((tab) => tab.active) ?? null,
       workspaces: state.workspaces,
       activeSpaceId: state.activeSpaceId,
       favoriteEntries: classified.favoriteEntries,
@@ -165,9 +167,7 @@ async function createController() {
       return;
     }
     const now = Date.now();
-    const entries = tabsToArchive.map((tab) =>
-      buildArchiveEntry(tab, parseTabWorkspaceId(tab), now)
-    );
+    const entries = tabsToArchive.map((tab) => buildArchiveEntry(tab, parseTabWorkspaceId(tab), now));
     state.archive = appendArchiveEntries(state.archive, entries);
     await saveState({ [STORAGE_KEYS.ARCHIVE]: state.archive });
     await closeTabs(tabsToArchive.map((tab) => tab.id));
@@ -180,14 +180,9 @@ async function createController() {
       return;
     }
     const boundIds = new Set(Object.values(state.bindings));
-    const stale = findStaleTabs(
-      state.tabs,
-      state.activityMap,
-      boundIds,
-      Date.now(),
-      hours * 60 * 60 * 1000
+    await archiveTabs(
+      findStaleTabs(state.tabs, state.activityMap, boundIds, Date.now(), hours * 3_600_000)
     );
-    await archiveTabs(stale);
   }
 
   function updateSettings(partial) {
@@ -234,6 +229,9 @@ async function createController() {
     if (event.altKey && event.shiftKey && key === 'a') {
       event.preventDefault();
       actions.onToggleMod();
+    } else if ((event.altKey && event.shiftKey && key === 's') || (mod && event.shiftKey && key === 's')) {
+      event.preventDefault();
+      actions.onToggleCollapse();
     } else if (mod && event.shiftKey && key === 'k') {
       event.preventDefault();
       commandBar.open('');
@@ -258,13 +256,15 @@ async function bootstrap() {
     return;
   }
   const controller = await createController();
+  applySidebarWidth(controller.state.sidebarWidth);
   containerEl.appendChild(controller.sidebar.element);
+  document.body.appendChild(controller.sidebar.expandHandle);
   document.body.appendChild(controller.commandBar.element);
   document.addEventListener('keydown', controller.handleShortcut, true);
 
   subscribeTabEvents(debounce(controller.refreshTabs, REFRESH_DEBOUNCE_MS));
   onWorkspacesChanged((rawList) => {
-    controller.state.workspaces = normalizeWorkspaces(rawList);
+    controller.state.workspaces = normalizeWorkspaces(rawList, controller.state.customSpaces);
     controller.refreshTabs();
   });
 

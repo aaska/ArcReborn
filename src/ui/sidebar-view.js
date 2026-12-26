@@ -1,5 +1,6 @@
 import { DOM_IDS } from '../constants.js';
 import { el, formatDisplayDomain } from './dom-utils.js';
+import { createResizeHandle } from './sidebar-resizer.js';
 import {
   renderFavoritesSection,
   renderPinnedSection,
@@ -14,6 +15,24 @@ export function createSidebarView(actions) {
     className: 'arc-sidebar',
     'aria-label': 'ArcReborn Sidebar',
   });
+
+  const resizeHandle = createResizeHandle({
+    getWidth: () => actions.getSidebarWidth?.() ?? sidebarEl.getBoundingClientRect().width,
+    onWidthCommit: (width) => actions.onResizeSidebar?.(width),
+  });
+
+  const expandHandle = el(
+    'button',
+    {
+      id: DOM_IDS.EXPAND_HANDLE,
+      type: 'button',
+      className: 'arc-expand-handle',
+      title: 'Expand ArcReborn Sidebar (Alt+Shift+S)',
+      'aria-label': 'Expand ArcReborn Sidebar',
+      onClick: () => actions.onToggleCollapse(),
+    },
+    ['⟩']
+  );
 
   function renderTopBar(activeTab) {
     const urlText = activeTab?.url || '';
@@ -63,7 +82,7 @@ export function createSidebarView(actions) {
         {
           type: 'button',
           className: 'arc-icon-btn',
-          title: 'Collapse Sidebar (Cmd+S)',
+          title: 'Collapse Sidebar (Alt+Shift+S)',
           onClick: () => actions.onToggleCollapse(),
         },
         ['⟨']
@@ -72,6 +91,9 @@ export function createSidebarView(actions) {
   }
 
   function render(vm) {
+    const prevScrollEl = sidebarEl.querySelector('.arc-scroll-area');
+    const prevScrollTop = prevScrollEl ? prevScrollEl.scrollTop : 0;
+
     const activeSpace = vm.workspaces.find((ws) => ws.id === vm.activeSpaceId);
     const scrollArea = el('div', { className: 'arc-scroll-area' }, [
       renderFavoritesSection(vm.favoriteEntries, actions),
@@ -83,14 +105,17 @@ export function createSidebarView(actions) {
       renderTopBar(vm.activeTab),
       scrollArea,
       drawerOpen
-        ? renderArchiveDrawer(vm.archive, vm.settings, vm.themeId, actions)
+        ? renderArchiveDrawer(vm.archive, vm.settings, vm.themeId, vm.activeSpaceId, actions)
         : null,
-      renderSpacesBar(vm.workspaces, vm.activeSpaceId, actions)
+      renderSpacesBar(vm.workspaces, vm.activeSpaceId, actions),
+      resizeHandle
     );
+    scrollArea.scrollTop = prevScrollTop;
   }
 
   return {
     element: sidebarEl,
+    expandHandle,
     render,
     setDrawerOpen: (next) => {
       drawerOpen = Boolean(next);

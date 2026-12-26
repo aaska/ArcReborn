@@ -34,6 +34,8 @@ body.arcreborn-active #webview-container {
   width: var(--arc-sidebar-width);
   min-width: var(--arc-sidebar-width);
   height: 100%;
+  min-height: 0;
+  max-height: 100%;
   background: var(--arc-sidebar-bg);
   color: var(--arc-sidebar-fg);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
@@ -62,8 +64,67 @@ body.arcreborn-active.arcreborn-collapsed #webview-container {
   margin-left: 6px;
 }
 
+body.arcreborn-resizing .arc-sidebar {
+  transition: none !important;
+}
+
+body.arcreborn-resizing #webview-container {
+  pointer-events: none !important;
+}
+
+.arc-resize-handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 10;
+  background: transparent;
+  transition: background-color 120ms ease;
+}
+
+.arc-resize-handle:hover,
+body.arcreborn-resizing .arc-resize-handle {
+  background: var(--arc-accent);
+  opacity: 0.55;
+}
+
+.arc-expand-handle {
+  display: none;
+  position: fixed;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 56px;
+  border-radius: 0 10px 10px 0;
+  z-index: 9999;
+  background: var(--arc-sidebar-bg);
+  color: var(--arc-sidebar-fg);
+  border: 1px solid var(--arc-border);
+  border-left: none;
+  box-shadow: 2px 0 10px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  padding: 0;
+  transition: width 120ms ease, border-color 120ms ease;
+}
+
+.arc-expand-handle:hover {
+  width: 28px;
+  border-color: var(--arc-accent);
+}
+
+body.arcreborn-active.arcreborn-collapsed .arc-expand-handle {
+  display: flex;
+}
+
 .arc-topbar {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 4px;
   margin-bottom: 10px;
@@ -114,19 +175,25 @@ body.arcreborn-active.arcreborn-collapsed #webview-container {
 }
 
 .arc-scroll-area {
-  flex: 1;
+  flex: 1 1 0;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding-right: 2px;
+  overscroll-behavior: contain;
+  padding-right: 4px;
 }
 
 .arc-scroll-area::-webkit-scrollbar {
-  width: 4px;
+  width: 6px;
 }
 
 .arc-scroll-area::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.22);
   border-radius: 4px;
+}
+
+.arc-scroll-area::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.36);
 }
 
 .arc-favorites-grid {
@@ -382,6 +449,7 @@ body.arcreborn-active.arcreborn-collapsed #webview-container {
 }
 
 .arc-archive-drawer {
+  flex-shrink: 0;
   margin: 6px 0;
   padding: 8px;
   border-radius: 10px;
@@ -461,6 +529,7 @@ body.arcreborn-active.arcreborn-collapsed #webview-container {
 
 .arc-bottom-bar {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   gap: 4px;
@@ -485,6 +554,17 @@ body.arcreborn-active.arcreborn-collapsed #webview-container {
   opacity: 0.6;
   cursor: pointer;
   font-size: 13px;
+}
+
+.arc-space-add {
+  border: 1px dashed var(--arc-border);
+  opacity: 0.78;
+}
+
+.arc-space-add:hover {
+  opacity: 1;
+  border-color: var(--arc-accent);
+  background: var(--arc-surface-hover);
 }
 
 .arc-space-btn:hover {

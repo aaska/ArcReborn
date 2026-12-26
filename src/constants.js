@@ -14,6 +14,7 @@ export const STORAGE_KEYS = Object.freeze({
   ARCHIVE: 'arcreborn_archive',
   SETTINGS: 'arcreborn_settings',
   SIDEBAR_STATE: 'arcreborn_sidebar_state',
+  CUSTOM_SPACES: 'arcreborn_custom_spaces',
 });
 
 export const DEFAULT_ARCHIVE_HOURS = 12;
@@ -25,6 +26,8 @@ export const DEFAULT_START_URL = 'vivaldi://newtab';
 export const BOOTSTRAP_TIMEOUT_MS = 15000;
 export const REFRESH_DEBOUNCE_MS = 40;
 export const DEFAULT_SIDEBAR_WIDTH = 248;
+export const MIN_SIDEBAR_WIDTH = 180;
+export const MAX_SIDEBAR_WIDTH = 480;
 
 export const SPACE_COLOR_PRESETS = Object.freeze([
   Object.freeze({
@@ -105,8 +108,10 @@ export const DOM_IDS = Object.freeze({
   SIDEBAR: 'arcreborn-sidebar',
   COMMAND_BAR: 'arcreborn-command-bar',
   ARCHIVE_DRAWER: 'arcreborn-archive-drawer',
+  EXPAND_HANDLE: 'arcreborn-expand-handle',
   ACTIVE_CLASS: 'arcreborn-active',
   COLLAPSED_CLASS: 'arcreborn-collapsed',
+  RESIZING_CLASS: 'arcreborn-resizing',
 });
 
 export const PATCH_MARKERS = Object.freeze({
@@ -116,6 +121,7 @@ export const PATCH_MARKERS = Object.freeze({
 
 export const VIVALDI_PREF_KEYS = Object.freeze({
   WORKSPACES_LIST: 'vivaldi.workspaces.list',
+  WORKSPACES_ENABLED: 'vivaldi.workspaces.enabled',
 });
 
 export const DEFAULT_SETTINGS = Object.freeze({

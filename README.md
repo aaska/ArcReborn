@@ -8,7 +8,8 @@
   - **Favorites Grid**: Persistent icon tiles across Spaces with active focus ring and drag-to-add support.
   - **Pinned Tabs & Nested Folders**: Per-Space collapsible folder tree wired to live tabs (click to focus or open, unload/reset without removing, drag & drop between folders).
   - **Today's Tabs**: Ephemeral tabs for the current Space below a divider with one-click **Clear** (sends tabs to Archive instead of losing them).
-- **Spaces Switcher & Per-Space Themes**: Wired directly to Vivaldi Workspaces (`vivaldi.workspaces.list` + `vivExtData.workspaceId`) with Arc-inspired color presets.
+- **Spaces Switcher & Per-Space Themes**: Wired directly to Vivaldi Workspaces (`vivaldi.workspaces.list` + numeric/string `vivExtData.workspaceId`) with a `+` button to create new Spaces, a `Delete Space` button inside the settings drawer, and Arc-inspired color presets.
+- **Resizable & Collapsible Sidebar**: Drag the right edge of the sidebar to resize (`180px`–`480px`, double-click to reset to default width). When collapsed, a small `⟩` handle stays pinned to the left edge so you can always reopen it.
 - **Auto-Archive & Archive Drawer**: Configurable inactivity timeout (`12h`, `24h`, `7d`, `30d`, `Off`) that protects active, audible, pinned, and Favorite tabs, with one-click restore.
 - **Centered Command Bar**: Frosted-glass overlay ranking open tabs, Favorites, Pinned tabs, Spaces, URL navigation, and web search.
 - **Non-Destructive Toggle**: Press `Alt+Shift+A` (or click `⇄`) anytime to swap instantly back to Vivaldi's native tab bar.
@@ -55,7 +56,7 @@ Restores `window.html` from `window.html.arcreborn.bak` and removes the injected
 | Shortcut | Action |
 | :--- | :--- |
 | `Cmd+Shift+K` (or `Ctrl+Shift+K`) | Open Centered Command Bar |
-| `Cmd+S` (or `Ctrl+S`, outside inputs) | Collapse / Expand Sidebar |
+| `Alt+Shift+S` (or `Cmd+Shift+S` / `Ctrl+Shift+S`) | Collapse / Expand Sidebar (also click the left-edge `⟩` handle when collapsed) |
 | `Alt+Shift+A` | Toggle ArcReborn / Native Vivaldi Tab Bar |
 | `Ctrl+1` … `Ctrl+9` | Switch Spaces (Vivaldi Workspaces) |
 

@@ -1,9 +1,10 @@
-import { STORAGE_KEYS } from './constants.js';
+import { DEFAULT_SPACE_ID, STORAGE_KEYS } from './constants.js';
 import {
   activateTab,
   closeTabs,
   createTabInSpace,
   saveState,
+  saveWorkspacesList,
   switchWorkspace,
 } from './adapters/vivaldi-adapter.js';
 import { isArchivableTab } from './core/archive-manager.js';
@@ -16,7 +17,12 @@ import {
   renameNode,
   toggleFolderCollapsed,
 } from './core/sidebar-model.js';
-import { parseTabWorkspaceId } from './core/workspace-model.js';
+import {
+  clampSidebarWidth,
+  normalizeWorkspaces,
+  parseTabWorkspaceId,
+} from './core/workspace-model.js';
+import { applySidebarWidth } from './ui/sidebar-resizer.js';
 
 export function createActions({
   state,
@@ -28,14 +34,28 @@ export function createActions({
   archiveTabs,
   openCommandBar,
 }) {
+  function persistSidebarState() {
+    return saveState({
+      [STORAGE_KEYS.SIDEBAR_STATE]: {
+        collapsed: state.collapsed,
+        width: state.sidebarWidth,
+      },
+    });
+  }
+
   const actions = {
     onRequestRender: () => render(),
+    getSidebarWidth: () => state.sidebarWidth,
     onOpenCommandBar: (initial = '') => openCommandBar(initial),
     onCopyUrl: (url) => navigator.clipboard?.writeText(url).catch(() => {}),
     onToggleCollapse: () => {
       state.collapsed = !state.collapsed;
-      saveState({ [STORAGE_KEYS.SIDEBAR_STATE]: { collapsed: state.collapsed } });
+      persistSidebarState();
       syncBodyClasses();
+    },
+    onResizeSidebar: (width) => {
+      state.sidebarWidth = applySidebarWidth(clampSidebarWidth(width));
+      persistSidebarState();
     },
     onToggleMod: () => updateSettings({ activeMod: !state.settings.activeMod }),
     onActivateTab: (tabId) => activateTab(tabId),
@@ -131,6 +151,37 @@ export function createActions({
     },
     onSwitchSpace: (spaceId) =>
       switchWorkspace(state.windowId, spaceId, state.tabs, state.activityMap),
+    onCreateSpace: async () => {
+      const rawName = globalThis.prompt?.('New Space name:', '');
+      const name = rawName?.trim();
+      if (!name) {
+        return;
+      }
+      const newSpace = {
+        id: String(Date.now()),
+        name,
+        icon: name[0].toUpperCase(),
+        isDefault: false,
+      };
+      state.customSpaces = [...state.customSpaces, newSpace];
+      state.workspaces = normalizeWorkspaces(state.workspaces, state.customSpaces);
+      await saveState({ [STORAGE_KEYS.CUSTOM_SPACES]: state.customSpaces });
+      await saveWorkspacesList(state.workspaces);
+      render();
+      await switchWorkspace(state.windowId, newSpace.id, state.tabs, state.activityMap);
+    },
+    onDeleteSpace: async (spaceId) => {
+      if (!spaceId || spaceId === DEFAULT_SPACE_ID) {
+        return;
+      }
+      state.customSpaces = state.customSpaces.filter((ws) => ws.id !== spaceId);
+      state.workspaces = state.workspaces.filter((ws) => ws.id !== spaceId);
+      await saveState({ [STORAGE_KEYS.CUSTOM_SPACES]: state.customSpaces });
+      await saveWorkspacesList(state.workspaces);
+      state.activeSpaceId = DEFAULT_SPACE_ID;
+      render();
+      await switchWorkspace(state.windowId, DEFAULT_SPACE_ID, state.tabs, state.activityMap);
+    },
   };
 
   return actions;

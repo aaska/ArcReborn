@@ -1,4 +1,4 @@
-import { VIVALDI_PREF_KEYS } from '../constants.js';
+import { DEFAULT_SPACE_ID, VIVALDI_PREF_KEYS } from '../constants.js';
 
 function getChrome() {
   return typeof globalThis.chrome === 'object' ? globalThis.chrome : null;
@@ -13,25 +13,69 @@ function lastErrorMessage() {
   return err ? err.message || String(err) : null;
 }
 
+function unwrapWorkspacePref(raw) {
+  if (Array.isArray(raw)) {
+    return raw;
+  }
+  if (Array.isArray(raw?.value)) {
+    return raw.value;
+  }
+  return [];
+}
+
 export function getWorkspaces() {
   const prefs = getVivaldi()?.prefs;
   if (!prefs?.get) {
     return Promise.resolve([]);
   }
   return new Promise((resolve) => {
+    let settled = false;
+    const finish = (value) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      resolve(unwrapWorkspacePref(value));
+    };
     try {
-      prefs.get(VIVALDI_PREF_KEYS.WORKSPACES_LIST, (value) => {
+      const maybePromise = prefs.get(VIVALDI_PREF_KEYS.WORKSPACES_LIST, (value) => {
         if (lastErrorMessage()) {
-          resolve([]);
+          finish([]);
           return;
         }
-        resolve(Array.isArray(value) ? value : []);
+        finish(value);
       });
+      if (maybePromise && typeof maybePromise.then === 'function') {
+        maybePromise.then(finish).catch(() => finish([]));
+      }
     } catch (err) {
       console.warn('[ArcReborn] getWorkspaces failed:', err);
-      resolve([]);
+      finish([]);
     }
   });
+}
+
+export function saveWorkspacesList(workspaces) {
+  const prefs = getVivaldi()?.prefs;
+  if (!prefs?.set || !Array.isArray(workspaces)) {
+    return Promise.resolve(false);
+  }
+  const serialized = workspaces
+    .filter((ws) => ws && ws.id !== DEFAULT_SPACE_ID && !ws.isDefault)
+    .map((ws) => ({
+      id: /^\d+$/.test(String(ws.id)) ? Number(ws.id) : String(ws.id),
+      name: String(ws.name || 'Space'),
+      emoji: typeof ws.icon === 'string' ? ws.icon : '',
+      icon: '',
+    }));
+  try {
+    prefs.set({ path: VIVALDI_PREF_KEYS.WORKSPACES_ENABLED, value: true });
+    prefs.set({ path: VIVALDI_PREF_KEYS.WORKSPACES_LIST, value: serialized });
+    return Promise.resolve(true);
+  } catch (err) {
+    console.warn('[ArcReborn] saveWorkspacesList failed:', err);
+    return Promise.resolve(false);
+  }
 }
 
 export function onWorkspacesChanged(callback) {
@@ -41,7 +85,7 @@ export function onWorkspacesChanged(callback) {
   }
   const handler = (change) => {
     if (change?.path === VIVALDI_PREF_KEYS.WORKSPACES_LIST) {
-      callback(Array.isArray(change.value) ? change.value : []);
+      callback(unwrapWorkspacePref(change.value));
     }
   };
   prefs.onChanged.addListener(handler);

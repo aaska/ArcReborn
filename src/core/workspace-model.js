@@ -1,8 +1,29 @@
 import {
+  DEFAULT_SIDEBAR_WIDTH,
   DEFAULT_SPACE_ENTRY,
   DEFAULT_SPACE_ID,
+  MAX_SIDEBAR_WIDTH,
+  MIN_SIDEBAR_WIDTH,
   SPACE_COLOR_PRESETS,
 } from '../constants.js';
+
+function normalizeSpaceId(rawId) {
+  if (typeof rawId === 'number' && Number.isFinite(rawId)) {
+    return String(rawId);
+  }
+  if (typeof rawId === 'string' && rawId.trim()) {
+    return rawId.trim();
+  }
+  return DEFAULT_SPACE_ID;
+}
+
+export function clampSidebarWidth(rawWidth) {
+  const numeric = Number(rawWidth);
+  if (!Number.isFinite(numeric)) {
+    return DEFAULT_SIDEBAR_WIDTH;
+  }
+  return Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, Math.round(numeric)));
+}
 
 export function parseTabWorkspaceId(tab) {
   const raw = tab?.vivExtData;
@@ -10,18 +31,14 @@ export function parseTabWorkspaceId(tab) {
     return DEFAULT_SPACE_ID;
   }
   if (typeof raw === 'object') {
-    return typeof raw.workspaceId === 'string' && raw.workspaceId
-      ? raw.workspaceId
-      : DEFAULT_SPACE_ID;
+    return normalizeSpaceId(raw.workspaceId);
   }
   if (typeof raw !== 'string') {
     return DEFAULT_SPACE_ID;
   }
   try {
     const parsed = JSON.parse(raw);
-    return typeof parsed?.workspaceId === 'string' && parsed.workspaceId
-      ? parsed.workspaceId
-      : DEFAULT_SPACE_ID;
+    return normalizeSpaceId(parsed?.workspaceId);
   } catch {
     return DEFAULT_SPACE_ID;
   }
@@ -42,8 +59,10 @@ export function serializeVivExtData(existingRaw, updates) {
     }
   }
   const merged = { ...base, ...updates };
-  if (merged.workspaceId === DEFAULT_SPACE_ID) {
+  if (merged.workspaceId === DEFAULT_SPACE_ID || merged.workspaceId === undefined) {
     delete merged.workspaceId;
+  } else if (typeof merged.workspaceId === 'string' && /^\d+$/.test(merged.workspaceId)) {
+    merged.workspaceId = Number(merged.workspaceId);
   }
   return JSON.stringify(merged);
 }
@@ -59,13 +78,11 @@ function normalizeWorkspaceIcon(entry) {
   return firstChar ? firstChar.toUpperCase() : '•';
 }
 
-export function normalizeWorkspaces(rawList) {
-  const result = [{ ...DEFAULT_SPACE_ENTRY }];
-  if (!Array.isArray(rawList)) {
-    return result;
+function appendUniqueWorkspaces(target, seen, list) {
+  if (!Array.isArray(list)) {
+    return;
   }
-  const seen = new Set([DEFAULT_SPACE_ID]);
-  for (const item of rawList) {
+  for (const item of list) {
     const id = item?.id !== undefined && item?.id !== null ? String(item.id).trim() : '';
     if (!id || seen.has(id)) {
       continue;
@@ -74,13 +91,20 @@ export function normalizeWorkspaces(rawList) {
     const name = typeof item?.name === 'string' && item.name.trim()
       ? item.name.trim()
       : 'Space';
-    result.push({
+    target.push({
       id,
       name,
       icon: normalizeWorkspaceIcon(item),
       isDefault: false,
     });
   }
+}
+
+export function normalizeWorkspaces(rawList, customList = []) {
+  const result = [{ ...DEFAULT_SPACE_ENTRY }];
+  const seen = new Set([DEFAULT_SPACE_ID]);
+  appendUniqueWorkspaces(result, seen, rawList);
+  appendUniqueWorkspaces(result, seen, customList);
   return result;
 }
 

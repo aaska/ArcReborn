@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_SPACE_ID, SPACE_COLOR_PRESETS } from '../src/constants.js';
 import {
+  DEFAULT_SIDEBAR_WIDTH,
+  DEFAULT_SPACE_ID,
+  MAX_SIDEBAR_WIDTH,
+  MIN_SIDEBAR_WIDTH,
+  SPACE_COLOR_PRESETS,
+} from '../src/constants.js';
+import {
+  clampSidebarWidth,
   getSpaceTheme,
   normalizeWorkspaces,
   parseTabWorkspaceId,
@@ -9,8 +16,10 @@ import {
   serializeVivExtData,
 } from '../src/core/workspace-model.js';
 
-test('parseTabWorkspaceId handles valid JSON, object, missing, and malformed values', () => {
+test('parseTabWorkspaceId handles string, numeric, object, missing, and malformed values', () => {
   assert.equal(parseTabWorkspaceId({ vivExtData: '{"workspaceId":"ws-work"}' }), 'ws-work');
+  assert.equal(parseTabWorkspaceId({ vivExtData: '{"workspaceId":1735249000123}' }), '1735249000123');
+  assert.equal(parseTabWorkspaceId({ vivExtData: { workspaceId: 42 } }), '42');
   assert.equal(parseTabWorkspaceId({ vivExtData: { workspaceId: 'ws-dev' } }), 'ws-dev');
   assert.equal(parseTabWorkspaceId({}), DEFAULT_SPACE_ID);
   assert.equal(parseTabWorkspaceId({ vivExtData: '' }), DEFAULT_SPACE_ID);
@@ -18,11 +27,16 @@ test('parseTabWorkspaceId handles valid JSON, object, missing, and malformed val
   assert.equal(parseTabWorkspaceId({ vivExtData: '{"other":1}' }), DEFAULT_SPACE_ID);
 });
 
-test('serializeVivExtData preserves unrelated properties and removes default workspaceId', () => {
+test('serializeVivExtData preserves unrelated properties, uses numeric IDs, and removes default', () => {
   const merged = JSON.parse(
     serializeVivExtData('{"group":"abc"}', { workspaceId: 'ws-1' })
   );
   assert.deepEqual(merged, { group: 'abc', workspaceId: 'ws-1' });
+
+  const numeric = JSON.parse(
+    serializeVivExtData('{}', { workspaceId: '1735249000123' })
+  );
+  assert.strictEqual(numeric.workspaceId, 1735249000123);
 
   const backToDefault = JSON.parse(
     serializeVivExtData('{"group":"abc","workspaceId":"ws-1"}', { workspaceId: DEFAULT_SPACE_ID })
@@ -30,26 +44,39 @@ test('serializeVivExtData preserves unrelated properties and removes default wor
   assert.deepEqual(backToDefault, { group: 'abc' });
 });
 
-test('normalizeWorkspaces prepends default space and deduplicates IDs', () => {
-  const result = normalizeWorkspaces([
-    { id: 'work', name: 'Work', emoji: '💼' },
-    { id: 'work', name: 'Duplicate Work' },
-    { id: 'life', name: 'Personal' },
-    { name: 'Missing ID' },
-  ]);
+test('normalizeWorkspaces merges native and custom workspaces and deduplicates IDs', () => {
+  const result = normalizeWorkspaces(
+    [
+      { id: 1001, name: 'Work', emoji: '💼' },
+      { id: '1001', name: 'Duplicate Work' },
+      { name: 'Missing ID' },
+    ],
+    [
+      { id: '1001', name: 'Duplicate Custom' },
+      { id: 'life', name: 'Personal' },
+    ]
+  );
   assert.equal(result.length, 3);
   assert.equal(result[0].id, DEFAULT_SPACE_ID);
+  assert.equal(result[1].id, '1001');
   assert.equal(result[1].icon, '💼');
   assert.equal(result[2].name, 'Personal');
   assert.equal(result[2].icon, 'P');
 });
 
+test('clampSidebarWidth bounds widths safely and handles non-numeric input', () => {
+  assert.equal(clampSidebarWidth(100), MIN_SIDEBAR_WIDTH);
+  assert.equal(clampSidebarWidth(900), MAX_SIDEBAR_WIDTH);
+  assert.equal(clampSidebarWidth(280), 280);
+  assert.equal(clampSidebarWidth(NaN), DEFAULT_SIDEBAR_WIDTH);
+});
+
 test('resolveActiveWorkspaceId returns active tab workspace or fallback', () => {
   const tabs = [
     { id: 1, active: false, vivExtData: '{"workspaceId":"ws-a"}' },
-    { id: 2, active: true, vivExtData: '{"workspaceId":"ws-b"}' },
+    { id: 2, active: true, vivExtData: '{"workspaceId":1735249000123}' },
   ];
-  assert.equal(resolveActiveWorkspaceId(tabs, 'fallback'), 'ws-b');
+  assert.equal(resolveActiveWorkspaceId(tabs, 'fallback'), '1735249000123');
   assert.equal(resolveActiveWorkspaceId([], 'fallback'), 'fallback');
   assert.equal(resolveActiveWorkspaceId([{ id: 1, active: false }], 'ws-x'), 'ws-x');
 });

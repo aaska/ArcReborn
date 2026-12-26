@@ -9,6 +9,7 @@ export {
   loadState,
   onWorkspacesChanged,
   saveState,
+  saveWorkspacesList,
 } from './storage-adapter.js';
 
 function getChrome() {

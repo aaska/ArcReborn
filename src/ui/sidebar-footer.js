@@ -1,5 +1,6 @@
 import {
   ARCHIVE_TIMEOUT_OPTIONS,
+  DEFAULT_SPACE_ID,
   DOM_IDS,
   SPACE_COLOR_PRESETS,
 } from '../constants.js';
@@ -15,7 +16,13 @@ function formatTimeoutLabel(hours) {
   return `${Math.round(hours / 24)}d`;
 }
 
-export function renderArchiveDrawer(archive, settings, currentThemeId, actions) {
+export function renderArchiveDrawer(
+  archive,
+  settings,
+  currentThemeId,
+  activeSpaceId,
+  actions
+) {
   const timeoutRow = el('div', { className: 'arc-timeout-group' });
   for (const hours of ARCHIVE_TIMEOUT_OPTIONS) {
     timeoutRow.appendChild(
@@ -68,9 +75,24 @@ export function renderArchiveDrawer(archive, settings, currentThemeId, actions) 
     }
   }
 
+  const isCustomSpace = activeSpaceId && activeSpaceId !== DEFAULT_SPACE_ID;
   return el('div', { id: DOM_IDS.ARCHIVE_DRAWER, className: 'arc-archive-drawer' }, [
     el('div', { className: 'arc-drawer-section' }, [
-      el('div', { className: 'arc-drawer-title' }, ['Space Color']),
+      el('div', { className: 'arc-archive-header' }, [
+        el('div', { className: 'arc-drawer-title' }, ['Space Color']),
+        isCustomSpace
+          ? el(
+              'button',
+              {
+                type: 'button',
+                className: 'arc-text-btn',
+                title: 'Delete current Space',
+                onClick: () => actions.onDeleteSpace(activeSpaceId),
+              },
+              ['Delete Space']
+            )
+          : null,
+      ]),
       swatchRow,
     ]),
     el('div', { className: 'arc-drawer-section' }, [
@@ -104,13 +126,25 @@ export function renderSpacesBar(workspaces, activeSpaceId, actions) {
         {
           type: 'button',
           className: `arc-space-btn${ws.id === activeSpaceId ? ' is-active' : ''}`,
-          title: ws.name,
+          title: `Switch to ${ws.name}`,
           onClick: () => actions.onSwitchSpace(ws.id),
         },
         [ws.icon]
       )
     );
   }
+  strip.appendChild(
+    el(
+      'button',
+      {
+        type: 'button',
+        className: 'arc-space-btn arc-space-add',
+        title: 'Create New Space',
+        onClick: () => actions.onCreateSpace(),
+      },
+      ['+']
+    )
+  );
   return el('div', { className: 'arc-bottom-bar' }, [
     strip,
     el(
