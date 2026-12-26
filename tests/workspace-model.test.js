@@ -60,8 +60,24 @@ test('normalizeWorkspaces merges native and custom workspaces and deduplicates I
   assert.equal(result[0].id, DEFAULT_SPACE_ID);
   assert.equal(result[1].id, '1001');
   assert.equal(result[1].icon, '💼');
+  assert.equal(result[1].iconType, 'text');
+  assert.equal(result[1].svgMarkup, '');
   assert.equal(result[2].name, 'Personal');
   assert.equal(result[2].icon, 'P');
+});
+
+test('normalizeWorkspaces classifies inline SVG workspace icons safely', () => {
+  const svg = '<svg viewBox="0 0 16 16"><path d="M1 1h14v14H1z"/></svg>';
+  const result = normalizeWorkspaces([
+    { id: 2002, name: 'Design', icon: svg },
+    { id: 2003, name: 'Home', emoji: '🏠', icon: svg },
+  ]);
+  assert.equal(result[1].iconType, 'svg');
+  assert.equal(result[1].svgMarkup, svg);
+  assert.equal(result[1].icon, 'D');
+  assert.equal(result[2].iconType, 'text');
+  assert.equal(result[2].icon, '🏠');
+  assert.equal(result[2].svgMarkup, '');
 });
 
 test('clampSidebarWidth bounds widths safely and handles non-numeric input', () => {

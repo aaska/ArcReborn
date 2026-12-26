@@ -122,6 +122,34 @@ body.arcreborn-active.arcreborn-collapsed .arc-expand-handle {
   display: flex;
 }
 
+.arc-restore-mod-btn {
+  display: none;
+  position: fixed;
+  left: 10px;
+  bottom: 10px;
+  z-index: 9999;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--arc-sidebar-bg);
+  color: var(--arc-sidebar-fg);
+  border: 1px solid var(--arc-accent);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.arc-restore-mod-btn:hover {
+  filter: brightness(1.12);
+}
+
+body.arcreborn-installed:not(.arcreborn-active) .arc-restore-mod-btn {
+  display: inline-flex;
+}
+
 .arc-topbar {
   display: flex;
   flex-shrink: 0;
@@ -547,6 +575,10 @@ body.arcreborn-active.arcreborn-collapsed .arc-expand-handle {
 .arc-space-btn {
   min-width: 28px;
   height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
   border: none;
   border-radius: 8px;
   background: transparent;
@@ -554,6 +586,13 @@ body.arcreborn-active.arcreborn-collapsed .arc-expand-handle {
   opacity: 0.6;
   cursor: pointer;
   font-size: 13px;
+}
+
+.arc-space-svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+  fill: currentColor;
 }
 
 .arc-space-add {

@@ -68,14 +68,25 @@ export function serializeVivExtData(existingRaw, updates) {
 }
 
 function normalizeWorkspaceIcon(entry) {
-  if (typeof entry?.emoji === 'string' && entry.emoji.trim()) {
-    return entry.emoji.trim();
-  }
-  if (typeof entry?.icon === 'string' && entry.icon.trim()) {
-    return entry.icon.trim();
-  }
   const firstChar = typeof entry?.name === 'string' ? entry.name.trim()[0] : '';
-  return firstChar ? firstChar.toUpperCase() : '•';
+  const fallbackLetter = firstChar ? firstChar.toUpperCase() : '•';
+
+  if (typeof entry?.emoji === 'string') {
+    const emoji = entry.emoji.trim();
+    if (emoji && !emoji.startsWith('<')) {
+      return { icon: emoji, iconType: 'text', svgMarkup: '' };
+    }
+  }
+  if (typeof entry?.icon === 'string') {
+    const rawIcon = entry.icon.trim();
+    if (/^<svg[\s>]/i.test(rawIcon)) {
+      return { icon: fallbackLetter, iconType: 'svg', svgMarkup: rawIcon };
+    }
+    if (rawIcon && rawIcon.length <= 4 && !rawIcon.includes('<') && !rawIcon.includes('>')) {
+      return { icon: rawIcon, iconType: 'text', svgMarkup: '' };
+    }
+  }
+  return { icon: fallbackLetter, iconType: 'text', svgMarkup: '' };
 }
 
 function appendUniqueWorkspaces(target, seen, list) {
@@ -91,10 +102,13 @@ function appendUniqueWorkspaces(target, seen, list) {
     const name = typeof item?.name === 'string' && item.name.trim()
       ? item.name.trim()
       : 'Space';
+    const iconInfo = normalizeWorkspaceIcon(item);
     target.push({
       id,
       name,
-      icon: normalizeWorkspaceIcon(item),
+      icon: iconInfo.icon,
+      iconType: iconInfo.iconType,
+      svgMarkup: iconInfo.svgMarkup,
       isDefault: false,
     });
   }

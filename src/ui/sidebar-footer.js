@@ -4,7 +4,7 @@ import {
   DOM_IDS,
   SPACE_COLOR_PRESETS,
 } from '../constants.js';
-import { el, renderFavicon } from './dom-utils.js';
+import { el, renderFavicon, renderWorkspaceIcon } from './dom-utils.js';
 
 function formatTimeoutLabel(hours) {
   if (hours === 0) {
@@ -129,7 +129,7 @@ export function renderSpacesBar(workspaces, activeSpaceId, actions) {
           title: `Switch to ${ws.name}`,
           onClick: () => actions.onSwitchSpace(ws.id),
         },
-        [ws.icon]
+        [renderWorkspaceIcon(ws)]
       )
     );
   }
@@ -152,7 +152,7 @@ export function renderSpacesBar(workspaces, activeSpaceId, actions) {
       {
         type: 'button',
         className: 'arc-icon-btn arc-mod-toggle',
-        title: 'Toggle Native Vivaldi Tab Bar (Alt+Shift+A)',
+        title: 'Switch to Native Vivaldi UI (Alt+Shift+A)',
         onClick: () => actions.onToggleMod(),
       },
       ['⇄']

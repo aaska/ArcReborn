@@ -85,6 +85,54 @@ function createInitialBadge(label) {
   return el('span', { className: 'arc-favicon-fallback', 'aria-hidden': 'true' }, [initial]);
 }
 
+const UNSAFE_SVG_TAGS = new Set([
+  'script',
+  'foreignobject',
+  'iframe',
+  'object',
+  'embed',
+  'style',
+]);
+
+function sanitizeSvgNode(node) {
+  const children = Array.from(node.children || []);
+  for (const child of children) {
+    if (UNSAFE_SVG_TAGS.has(child.tagName.toLowerCase())) {
+      child.remove();
+      continue;
+    }
+    sanitizeSvgNode(child);
+  }
+  const attrs = Array.from(node.attributes || []);
+  for (const attr of attrs) {
+    const name = attr.name.toLowerCase();
+    const val = attr.value.trim().toLowerCase();
+    if (name.startsWith('on') || ((name === 'href' || name === 'xlink:href') && val.startsWith('javascript:'))) {
+      node.removeAttribute(attr.name);
+    }
+  }
+}
+
+export function renderWorkspaceIcon(ws) {
+  if (ws?.iconType === 'svg' && ws.svgMarkup && typeof DOMParser !== 'undefined') {
+    try {
+      const parsed = new DOMParser().parseFromString(ws.svgMarkup, 'image/svg+xml');
+      const root = parsed.documentElement;
+      const hasError = Boolean(parsed.querySelector('parsererror'));
+      if (!hasError && root && root.tagName.toLowerCase() === 'svg') {
+        sanitizeSvgNode(root);
+        const imported = document.importNode(root, true);
+        imported.classList.add('arc-space-svg');
+        imported.setAttribute('aria-hidden', 'true');
+        return imported;
+      }
+    } catch {
+      // fall back to text icon
+    }
+  }
+  return el('span', { className: 'arc-space-text-icon' }, [ws?.icon || '•']);
+}
+
 export function debounce(fn, waitMs = 40) {
   let timer = null;
   return (...args) => {

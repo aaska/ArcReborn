@@ -225,21 +225,22 @@ async function createController() {
 
   function handleShortcut(event) {
     const mod = event.metaKey || event.ctrlKey;
-    const key = event.key.toLowerCase();
-    if (event.altKey && event.shiftKey && key === 'a') {
+    const code = event.code;
+    const digitMatch = /^Digit([1-9])$/.exec(code || '');
+    if (event.altKey && event.shiftKey && code === 'KeyA') {
       event.preventDefault();
       actions.onToggleMod();
-    } else if ((event.altKey && event.shiftKey && key === 's') || (mod && event.shiftKey && key === 's')) {
+    } else if ((event.altKey && event.shiftKey && code === 'KeyS') || (mod && event.shiftKey && code === 'KeyS')) {
       event.preventDefault();
       actions.onToggleCollapse();
-    } else if (mod && event.shiftKey && key === 'k') {
+    } else if (mod && event.shiftKey && code === 'KeyK') {
       event.preventDefault();
       commandBar.open('');
-    } else if (mod && !event.shiftKey && key === 's' && !isEditableTarget(event.target)) {
+    } else if (mod && !event.shiftKey && code === 'KeyS' && !isEditableTarget(event.target)) {
       event.preventDefault();
       actions.onToggleCollapse();
-    } else if (event.ctrlKey && !event.metaKey && /^[1-9]$/.test(key)) {
-      const target = state.workspaces[Number(key) - 1];
+    } else if (event.ctrlKey && !event.metaKey && digitMatch) {
+      const target = state.workspaces[Number(digitMatch[1]) - 1];
       if (target) {
         event.preventDefault();
         actions.onSwitchSpace(target.id);
@@ -256,9 +257,11 @@ async function bootstrap() {
     return;
   }
   const controller = await createController();
+  document.body.classList.add(DOM_IDS.INSTALLED_CLASS);
   applySidebarWidth(controller.state.sidebarWidth);
   containerEl.appendChild(controller.sidebar.element);
   document.body.appendChild(controller.sidebar.expandHandle);
+  document.body.appendChild(controller.sidebar.restoreModBtn);
   document.body.appendChild(controller.commandBar.element);
   document.addEventListener('keydown', controller.handleShortcut, true);
 

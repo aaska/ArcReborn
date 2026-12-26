@@ -34,6 +34,19 @@ export function createSidebarView(actions) {
     ['⟩']
   );
 
+  const restoreModBtn = el(
+    'button',
+    {
+      id: DOM_IDS.RESTORE_MOD_BTN,
+      type: 'button',
+      className: 'arc-restore-mod-btn',
+      title: 'Switch back to ArcReborn Sidebar (Alt+Shift+A)',
+      'aria-label': 'Switch back to ArcReborn Sidebar',
+      onClick: () => actions.onToggleMod(),
+    },
+    ['Arc ⇄']
+  );
+
   function renderTopBar(activeTab) {
     const urlText = activeTab?.url || '';
     const display = formatDisplayDomain(urlText);
@@ -116,6 +129,7 @@ export function createSidebarView(actions) {
   return {
     element: sidebarEl,
     expandHandle,
+    restoreModBtn,
     render,
     setDrawerOpen: (next) => {
       drawerOpen = Boolean(next);

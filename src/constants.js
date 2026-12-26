@@ -4,6 +4,8 @@ export const DEFAULT_SPACE_ENTRY = Object.freeze({
   id: DEFAULT_SPACE_ID,
   name: 'Default',
   icon: '✦',
+  iconType: 'text',
+  svgMarkup: '',
   isDefault: true,
 });
 
@@ -109,6 +111,8 @@ export const DOM_IDS = Object.freeze({
   COMMAND_BAR: 'arcreborn-command-bar',
   ARCHIVE_DRAWER: 'arcreborn-archive-drawer',
   EXPAND_HANDLE: 'arcreborn-expand-handle',
+  RESTORE_MOD_BTN: 'arcreborn-restore-mod-btn',
+  INSTALLED_CLASS: 'arcreborn-installed',
   ACTIVE_CLASS: 'arcreborn-active',
   COLLAPSED_CLASS: 'arcreborn-collapsed',
   RESIZING_CLASS: 'arcreborn-resizing',

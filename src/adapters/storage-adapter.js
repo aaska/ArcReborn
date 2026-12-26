@@ -65,8 +65,8 @@ export function saveWorkspacesList(workspaces) {
     .map((ws) => ({
       id: /^\d+$/.test(String(ws.id)) ? Number(ws.id) : String(ws.id),
       name: String(ws.name || 'Space'),
-      emoji: typeof ws.icon === 'string' ? ws.icon : '',
-      icon: '',
+      emoji: ws.iconType === 'svg' ? '' : (typeof ws.icon === 'string' ? ws.icon : ''),
+      icon: ws.svgMarkup || '',
     }));
   try {
     prefs.set({ path: VIVALDI_PREF_KEYS.WORKSPACES_ENABLED, value: true });
