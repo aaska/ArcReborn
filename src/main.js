@@ -253,12 +253,12 @@ async function createController() {
 }
 
 async function bootstrap() {
-  const mainEl = await waitForElement('#main');
-  if (!mainEl || document.getElementById(DOM_IDS.SIDEBAR)) {
+  const containerEl = (await waitForElement('#main > .inner')) || (await waitForElement('#main'));
+  if (!containerEl || document.getElementById(DOM_IDS.SIDEBAR)) {
     return;
   }
   const controller = await createController();
-  mainEl.insertBefore(controller.sidebar.element, mainEl.firstChild);
+  containerEl.appendChild(controller.sidebar.element);
   document.body.appendChild(controller.commandBar.element);
   document.addEventListener('keydown', controller.handleShortcut, true);
 
@@ -271,6 +271,7 @@ async function bootstrap() {
   await controller.refreshTabs();
   setInterval(controller.runAutoArchive, ARCHIVE_CHECK_INTERVAL_MS);
   globalThis.__arcReborn = controller;
+  console.info('[ArcReborn] Mounted successfully (windowId:', controller.state.windowId, ')');
 }
 
 if (typeof document !== 'undefined') {

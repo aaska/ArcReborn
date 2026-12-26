@@ -10,6 +10,7 @@
 
 ## Done
 - [x] Run final verification checks and commit v1 implementation on `feature/v1-core-arc-sidebar`
+- [x] Fix broken `src/actions.js` import path (`./constants.js`), mount sidebar in `#main > .inner` (`order: -1`), hide `.tabbar-wrapper`, and add module-graph smoke test
 - [x] Create project scaffold (`.gitignore`, `package.json`, `TASK_LIST.md`)
 - [x] Initialize git repository and feature branch (`feature/v1-core-arc-sidebar`)
 - [x] Write constants and pure core modules (`src/constants.js`, `src/core/*`)
