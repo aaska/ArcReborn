@@ -1,3 +1,5 @@
+import { getFaviconCandidates } from '../core/favicon-url.js';
+
 export function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
   if (attrs && typeof attrs === 'object') {
@@ -41,15 +43,7 @@ function applyAttributes(node, attrs) {
 }
 
 export function safeFaviconUrl(item) {
-  const raw = item?.favIconUrl || item?.favicon || '';
-  if (typeof raw !== 'string') {
-    return '';
-  }
-  const trimmed = raw.trim();
-  if (/^(https?:|chrome:|vivaldi:|data:image\/)/i.test(trimmed)) {
-    return trimmed;
-  }
-  return '';
+  return getFaviconCandidates(item)[0] || '';
 }
 
 export function formatDisplayDomain(rawUrl) {
@@ -68,15 +62,27 @@ export function formatDisplayDomain(rawUrl) {
 }
 
 export function renderFavicon(item, fallbackLabel = '•') {
-  const src = safeFaviconUrl(item);
-  if (src) {
-    const img = el('img', { className: 'arc-favicon', src, alt: '', loading: 'lazy' });
-    img.addEventListener('error', () => {
-      img.replaceWith(createInitialBadge(item?.title || fallbackLabel));
-    });
-    return img;
+  const candidates = getFaviconCandidates(item);
+  if (candidates.length === 0) {
+    return createInitialBadge(item?.title || item?.url || fallbackLabel);
   }
-  return createInitialBadge(item?.title || item?.url || fallbackLabel);
+  let index = 0;
+  const img = el('img', {
+    className: 'arc-favicon',
+    src: candidates[0],
+    alt: '',
+    loading: 'lazy',
+    referrerpolicy: 'no-referrer',
+  });
+  img.addEventListener('error', () => {
+    index += 1;
+    if (index < candidates.length) {
+      img.src = candidates[index];
+      return;
+    }
+    img.replaceWith(createInitialBadge(item?.title || item?.url || fallbackLabel));
+  });
+  return img;
 }
 
 function createInitialBadge(label) {

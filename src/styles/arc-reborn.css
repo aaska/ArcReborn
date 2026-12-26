@@ -272,6 +272,18 @@ body.arcreborn-installed:not(.arcreborn-active) .arc-restore-mod-btn {
   box-shadow: 0 0 0 1px var(--arc-accent);
 }
 
+.arc-fav-tile .arc-favicon {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+}
+
+.arc-fav-tile .arc-favicon-fallback {
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+}
+
 .arc-fav-remove {
   position: absolute;
   top: 2px;
