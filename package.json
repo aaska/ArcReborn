@@ -9,7 +9,9 @@
     "install-vivaldi": "node scripts/install.mjs install",
     "uninstall-vivaldi": "node scripts/install.mjs uninstall",
     "status-vivaldi": "node scripts/install.mjs status",
-    "dry-run": "node scripts/install.mjs install --dry-run"
+    "dry-run": "node scripts/install.mjs install --dry-run",
+    "export-dia": "node scripts/export-spaces.mjs --source dia",
+    "export-arc": "node scripts/export-spaces.mjs --source arc"
   },
   "engines": {
     "node": ">=18.0.0"

@@ -14,6 +14,7 @@
 - [x] Fix sidebar vertical scrolling (`min-height: 0` + `scrollTop` preservation), numeric/Promise Vivaldi workspace handling + `+` Create Space / Delete Space UI, drag-resize handle with persisted width, and persistent collapsed `⟩` expand handle (`Alt+Shift+S`)
 - [x] Render Vivaldi inline SVG workspace icons safely (sanitized `DOMParser`), add floating `Arc ⇄` restore pill when in native Vivaldi mode, and switch keyboard shortcuts to `event.code` for macOS Option-key compatibility
 - [x] Keep `Cmd+T` new tabs in the active Space (`notifyActiveWorkspace` + `onCreated` relocate guard) and support drag-and-drop tabs / pinned items / folders onto Space buttons (`vivaldi.tabsPrivate.move`)
+- [x] Add Dia `Bookmarks` & Arc `StorableSidebar.json` workspace importer (`src/core/import-parser.js`, `scripts/export-spaces.mjs`, and `Import Dia / Arc JSON` button in `◫` drawer)
 - [x] Create project scaffold (`.gitignore`, `package.json`, `TASK_LIST.md`)
 - [x] Initialize git repository and feature branch (`feature/v1-core-arc-sidebar`)
 - [x] Write constants and pure core modules (`src/constants.js`, `src/core/*`)

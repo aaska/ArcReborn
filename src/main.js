@@ -148,6 +148,7 @@ async function createController() {
       archive: state.archive,
       settings: state.settings,
       themeId: theme.id,
+      importStatus: state.importStatus || '',
     });
     return classified;
   }

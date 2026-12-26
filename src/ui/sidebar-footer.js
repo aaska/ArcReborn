@@ -22,6 +22,7 @@ export function renderArchiveDrawer(
   settings,
   currentThemeId,
   activeSpaceId,
+  importStatus,
   actions
 ) {
   const timeoutRow = el('div', { className: 'arc-timeout-group' });
@@ -76,8 +77,39 @@ export function renderArchiveDrawer(
     }
   }
 
+  const importInput = el('input', {
+    type: 'file',
+    accept: '.json,*/*',
+    hidden: true,
+    onChange: async (event) => {
+      const file = event.target?.files?.[0];
+      if (!file) {
+        return;
+      }
+      const text = await file.text();
+      await actions.onImportSpaces?.(text);
+      event.target.value = '';
+    },
+  });
+
   const isCustomSpace = activeSpaceId && activeSpaceId !== DEFAULT_SPACE_ID;
   return el('div', { id: DOM_IDS.ARCHIVE_DRAWER, className: 'arc-archive-drawer' }, [
+    el('div', { className: 'arc-drawer-section' }, [
+      el('div', { className: 'arc-drawer-title' }, ['Import Spaces (Dia / Arc)']),
+      importInput,
+      el(
+        'button',
+        {
+          type: 'button',
+          className: 'arc-import-btn',
+          onClick: () => importInput.click(),
+        },
+        ['Import Dia / Arc JSON']
+      ),
+      importStatus
+        ? el('div', { className: 'arc-import-status' }, [importStatus])
+        : null,
+    ]),
     el('div', { className: 'arc-drawer-section' }, [
       el('div', { className: 'arc-archive-header' }, [
         el('div', { className: 'arc-drawer-title' }, ['Space Color']),

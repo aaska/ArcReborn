@@ -81,6 +81,20 @@ npm test
 
 To inspect ArcReborn live inside Vivaldi, open `vivaldi://inspect/#apps`, click **Inspect** on `window.html`, and check `window.__arcReborn` in DevTools Console.
 
+## Importing Workspaces from Dia or Arc
+
+Dia's live `tabs.db` is SQLCipher-encrypted, so ArcReborn imports cleanly from either **Dia's unencrypted `Bookmarks` JSON** or **Arc's `StorableSidebar.json`** (which preserves original Space emojis and folder hierarchy):
+
+```bash
+# Export from Arc (includes original emojis + nested folders + Favorites)
+npm run export-arc
+
+# OR export from Dia Bookmarks JSON
+npm run export-dia
+```
+
+Both commands write `arcreborn-import.json` (gitignored so private links are never committed). Then open Vivaldi, click **`◫`** in the ArcReborn sidebar → **`Import Dia / Arc JSON`**, and select `arcreborn-import.json`. Re-importing is idempotent (duplicate URLs and Spaces are skipped/merged cleanly).
+
 ## Known Limitations
 
 - **Per-Space Cookie Isolation**: Vivaldi Workspaces within a single window share one cookie jar. Separate cookies require separate Vivaldi Profile windows.

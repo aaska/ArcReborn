@@ -11,6 +11,10 @@ import {
 } from './adapters/vivaldi-adapter.js';
 import { isArchivableTab } from './core/archive-manager.js';
 import {
+  mergeImportIntoState,
+  parseImportPayload,
+} from './core/import-parser.js';
+import {
   createFolderNode,
   createPinnedItemNode,
   findNodeById,
@@ -224,6 +228,36 @@ export function createActions({
       await saveWorkspacesList(state.workspaces);
       render();
       await switchWorkspace(state.windowId, newSpace.id, state.tabs, state.activityMap);
+    },
+    onImportSpaces: async (rawText) => {
+      try {
+        const bundle = parseImportPayload(rawText);
+        const merged = mergeImportIntoState({
+          bundle,
+          existingWorkspaces: state.workspaces,
+          existingCustomSpaces: state.customSpaces,
+          existingFavorites: state.favorites,
+          existingPinnedBySpace: state.pinnedBySpace,
+          existingSpaceThemes: state.spaceThemes,
+        });
+        state.customSpaces = merged.customSpaces;
+        state.workspaces = merged.workspaces;
+        state.favorites = merged.favorites;
+        state.pinnedBySpace = merged.pinnedBySpace;
+        state.spaceThemes = merged.spaceThemes;
+        const { spacesAdded, spacesMerged, favoritesAdded, itemsAdded } = merged.summary;
+        state.importStatus = `Done: +${spacesAdded} spaces (${spacesMerged} merged), +${favoritesAdded} favorites, +${itemsAdded} pins`;
+        await saveState({
+          [STORAGE_KEYS.CUSTOM_SPACES]: state.customSpaces,
+          [STORAGE_KEYS.FAVORITES]: state.favorites,
+          [STORAGE_KEYS.PINNED_BY_SPACE]: state.pinnedBySpace,
+          [STORAGE_KEYS.SPACE_THEMES]: state.spaceThemes,
+        });
+        await saveWorkspacesList(state.workspaces);
+      } catch (err) {
+        state.importStatus = `Import failed: ${err.message}`;
+      }
+      render();
     },
     onDeleteSpace: async (spaceId) => {
       if (!spaceId || spaceId === DEFAULT_SPACE_ID) {

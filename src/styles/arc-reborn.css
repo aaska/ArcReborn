@@ -555,6 +555,31 @@ body.arcreborn-installed:not(.arcreborn-active) .arc-restore-mod-btn {
   padding: 4px 0;
 }
 
+.arc-import-btn {
+  width: 100%;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--arc-border);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--arc-sidebar-fg);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.arc-import-btn:hover {
+  background: var(--arc-surface-hover);
+  border-color: var(--arc-accent);
+}
+
+.arc-import-status {
+  margin-top: 4px;
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--arc-accent);
+  word-break: break-word;
+}
+
 .arc-bottom-bar {
   display: flex;
   flex-shrink: 0;

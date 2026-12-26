@@ -118,7 +118,14 @@ export function createSidebarView(actions) {
       renderTopBar(vm.activeTab),
       scrollArea,
       drawerOpen
-        ? renderArchiveDrawer(vm.archive, vm.settings, vm.themeId, vm.activeSpaceId, actions)
+        ? renderArchiveDrawer(
+            vm.archive,
+            vm.settings,
+            vm.themeId,
+            vm.activeSpaceId,
+            vm.importStatus,
+            actions
+          )
         : null,
       renderSpacesBar(vm.workspaces, vm.activeSpaceId, actions),
       resizeHandle
