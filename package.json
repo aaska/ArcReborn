@@ -1,0 +1,17 @@
+{
+  "name": "arcreborn",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "description": "Arc-inspired 3-tier sidebar, Spaces, Auto-Archive, and Command Bar UI mod for Vivaldi browser.",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "install-vivaldi": "node scripts/install.mjs install",
+    "uninstall-vivaldi": "node scripts/install.mjs uninstall",
+    "status-vivaldi": "node scripts/install.mjs status",
+    "dry-run": "node scripts/install.mjs install --dry-run"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
