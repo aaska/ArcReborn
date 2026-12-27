@@ -5,7 +5,10 @@ import {
   applyTabExtDataUpdates,
   closeTabs,
   createTabInSpace,
+  goBackTab,
+  goForwardTab,
   moveTabToIndex,
+  reloadTab,
   saveState,
 } from './adapters/vivaldi-adapter.js';
 import { isArchivableTab } from './core/archive-manager.js';
@@ -104,6 +107,18 @@ export function createActions({
     getSidebarWidth: () => state.sidebarWidth,
     onOpenCommandBar: (initial = '') => openCommandBar(initial),
     onCopyUrl: (url) => navigator.clipboard?.writeText(url).catch(() => {}),
+    onGoBack: () => {
+      const id = state.tabs.find((t) => t.active)?.id;
+      return id === undefined ? Promise.resolve(false) : goBackTab(id);
+    },
+    onGoForward: () => {
+      const id = state.tabs.find((t) => t.active)?.id;
+      return id === undefined ? Promise.resolve(false) : goForwardTab(id);
+    },
+    onReloadTab: (bypassCache = false) => {
+      const id = state.tabs.find((t) => t.active)?.id;
+      return id === undefined ? Promise.resolve(false) : reloadTab(id, bypassCache);
+    },
     onToggleCollapse: () => {
       state.collapsed = !state.collapsed;
       persistSidebarState();

@@ -16,9 +16,12 @@ export {
 export {
   applyTabExtDataUpdates,
   duplicateTab,
+  goBackTab,
+  goForwardTab,
   moveTabToIndex,
   moveTabToSpace,
   notifyActiveWorkspace,
+  reloadTab,
   setTabMuted,
 } from './tab-ops-adapter.js';
 

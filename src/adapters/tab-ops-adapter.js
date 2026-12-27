@@ -145,6 +145,60 @@ export function setTabMuted(tabId, muted) {
   });
 }
 
+export function goBackTab(tabId) {
+  const tabsApi = getChrome()?.tabs;
+  if (!tabsApi?.goBack || typeof tabId !== 'number') {
+    return Promise.resolve(false);
+  }
+  return new Promise((resolve) => {
+    tabsApi.goBack(tabId, () => {
+      const err = lastErrorMessage();
+      if (err) {
+        console.warn('[ArcReborn] tabs.goBack failed:', err);
+        resolve(false);
+        return;
+      }
+      resolve(true);
+    });
+  });
+}
+
+export function goForwardTab(tabId) {
+  const tabsApi = getChrome()?.tabs;
+  if (!tabsApi?.goForward || typeof tabId !== 'number') {
+    return Promise.resolve(false);
+  }
+  return new Promise((resolve) => {
+    tabsApi.goForward(tabId, () => {
+      const err = lastErrorMessage();
+      if (err) {
+        console.warn('[ArcReborn] tabs.goForward failed:', err);
+        resolve(false);
+        return;
+      }
+      resolve(true);
+    });
+  });
+}
+
+export function reloadTab(tabId, bypassCache = false) {
+  const tabsApi = getChrome()?.tabs;
+  if (!tabsApi?.reload || typeof tabId !== 'number') {
+    return Promise.resolve(false);
+  }
+  return new Promise((resolve) => {
+    tabsApi.reload(tabId, { bypassCache: Boolean(bypassCache) }, () => {
+      const err = lastErrorMessage();
+      if (err) {
+        console.warn('[ArcReborn] tabs.reload failed:', err);
+        resolve(false);
+        return;
+      }
+      resolve(true);
+    });
+  });
+}
+
 export async function applyTabExtDataUpdates(updates) {
   const tabsApi = getChrome()?.tabs;
   if (!tabsApi?.update || !Array.isArray(updates) || updates.length === 0) {
