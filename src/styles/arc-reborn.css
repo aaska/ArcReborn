@@ -453,15 +453,25 @@ body.arcreborn-installed:not(.arcreborn-active) .arc-restore-mod-btn {
   flex-shrink: 0;
 }
 
+.arc-folder-row {
+  padding-left: 6px;
+}
+
 .arc-folder-chevron {
-  width: 12px;
+  width: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   opacity: 0.72;
   font-size: 13px;
-  margin-right: -3px;
+  margin-right: -4px;
+}
+
+.arc-folder-children {
+  margin: 1px 0 3px 18px;
+  padding-left: 6px;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .arc-folder-icon {

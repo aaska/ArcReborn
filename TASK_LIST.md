@@ -28,6 +28,7 @@
 - [x] Fix extension popup closing when clicking inside its `<webview>` (ignore focus moves into the popup webview and toggle cleanly on icon click)
 - [x] Add Arc-style Back (`←`), Forward (`→`), and Reload (`↻`, Shift+Click for hard reload) navigation buttons to the sidebar header
 - [x] Add crisp closed/open SVG folder icons, larger folder chevron, and saved-tab count badge on collapsed folders
+- [x] Fix nested folder indentation with structural `.arc-folder-children` indent and subtle vertical tree guide line
 - [x] Create project scaffold (`.gitignore`, `package.json`, `TASK_LIST.md`)
 - [x] Initialize git repository and feature branch (`feature/v1-core-arc-sidebar`)
 - [x] Write constants and pure core modules (`src/constants.js`, `src/core/*`)
