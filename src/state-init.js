@@ -72,5 +72,6 @@ export function buildInitialState(windowId, stored, rawWorkspaces) {
     sidebarWidth: clampSidebarWidth(sidebarState?.width),
     bindings: {},
     activityMap: {},
+    extensions: [],
   };
 }

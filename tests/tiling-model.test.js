@@ -39,6 +39,23 @@ test('groupTodayEntries groups 2+ tiled tabs sorted by index and keeps lone tile
   assert.equal(entries[2].tab.id, 3);
 });
 
+test('groupTodayEntries links tiled Pinned+Today and Pinned+Pinned pairs side-by-side', () => {
+  const pinnedA = { id: 10, title: 'Pinned A', vivExtData: { tiling: { id: 'pt1', index: 0 } } };
+  const pinnedB = { id: 11, title: 'Pinned B', vivExtData: { tiling: { id: 'pt1', index: 1 } } };
+  const pinnedC = { id: 12, title: 'Pinned C', vivExtData: { tiling: { id: 'mix', index: 0 } } };
+  const todayD = { id: 13, title: 'Today D', vivExtData: { tiling: { id: 'mix', index: 1 } } };
+  const todayE = { id: 14, title: 'Solo E' };
+
+  const entries = groupTodayEntries([todayD, todayE], [pinnedA, pinnedB, pinnedC, todayD, todayE]);
+  assert.equal(entries.length, 3);
+  assert.equal(entries[0].kind, 'tile-group');
+  assert.deepEqual(entries[0].tabs.map((t) => t.id), [10, 11]);
+  assert.equal(entries[1].kind, 'tile-group');
+  assert.deepEqual(entries[1].tabs.map((t) => t.id), [12, 13]);
+  assert.equal(entries[2].kind, 'single');
+  assert.equal(entries[2].tab.id, 14);
+});
+
 test('buildTileUpdates uses row for 2-3 tabs, grid for 4+, and preserves workspaceId', () => {
   const twoTabs = [
     { id: 10, vivExtData: '{"workspaceId":99}' },

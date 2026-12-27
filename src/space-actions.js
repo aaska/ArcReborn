@@ -1,4 +1,5 @@
 import { DEFAULT_SPACE_ID, STORAGE_KEYS } from './constants.js';
+import { exportJsonFile } from './adapters/extensions-adapter.js';
 import {
   activateTab,
   applyTabExtDataUpdates,
@@ -31,18 +32,6 @@ import {
   reorderWorkspaces,
 } from './core/workspace-model.js';
 import { showTextModal } from './ui/inline-modal.js';
-
-function triggerJsonDownload(filename, data) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 export function createSpaceActions({ state, getPinnedTree, render, refreshTabs, openSpaceManager }) {
   const saveMeta = () => saveState({ [STORAGE_KEYS.SPACE_META]: state.spaceMeta });
@@ -200,11 +189,13 @@ export function createSpaceActions({ state, getPinnedTree, render, refreshTabs, 
       await saveState({ [STORAGE_KEYS.SPACE_SNAPSHOTS]: state.spaceSnapshots });
       render();
     },
-    onExportSpaceLayout: (spaceId = state.activeSpaceId) => {
+    onExportSpaceLayout: async (spaceId = state.activeSpaceId) => {
       const space = state.workspaces.find((ws) => ws.id === spaceId) || { id: spaceId, name: 'Space', icon: '✦' };
       const bundle = exportSpaceBundle({ space, pinnedTree: getPinnedTree(spaceId), favorites: state.favorites, themeId: state.spaceThemes[spaceId] || null });
       const slug = space.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'space';
-      triggerJsonDownload(`${slug}-layout.json`, bundle);
+      const result = await exportJsonFile(`${slug}-layout.json`, bundle);
+      state.importStatus = result.message;
+      render();
     },
     onImportSpaces: async (rawText) => {
       try {

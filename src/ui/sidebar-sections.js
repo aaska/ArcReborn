@@ -1,3 +1,4 @@
+import { parseTabTiling } from '../core/tiling-model.js';
 import { buildFolderMenu, buildPinnedItemMenu } from './context-menu-builders.js';
 import { showContextMenu } from './context-menu.js';
 import { el, renderFavicon } from './dom-utils.js';
@@ -41,6 +42,9 @@ function renderPinnedItemNode(item, depth, menuCtx, actions) {
     [
       renderFavicon(item),
       el('span', { className: 'arc-item-title' }, [item.title || item.url]),
+      item.liveTab && parseTabTiling(item.liveTab)
+        ? el('span', { className: 'arc-tiled-badge', title: 'Tiled in Split View' }, ['⊞'])
+        : null,
       item.liveTab ? el('span', { className: 'arc-live-dot', title: 'Loaded' }) : null,
       el('div', { className: 'arc-row-actions' }, [
         item.liveTab

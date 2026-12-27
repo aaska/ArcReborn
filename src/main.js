@@ -82,6 +82,7 @@ async function createController() {
       bindings: state.bindings,
     });
     const theme = applySpaceTheme(state.activeSpaceId, state.spaceThemes);
+    const allSpaceTabs = state.tabs.filter((tab) => parseTabWorkspaceId(tab) === state.activeSpaceId);
     sidebar.render({
       activeTab: state.tabs.find((tab) => tab.active) ?? null,
       workspaces: state.workspaces,
@@ -89,10 +90,12 @@ async function createController() {
       favoriteEntries: classified.favoriteEntries,
       pinnedTreeWithState: classified.pinnedTreeWithState,
       todayTabs: classified.todayTabs,
+      allSpaceTabs,
       archive: state.archive,
       settings: state.settings,
       themeId: theme.id,
       spaceSnapshots: state.spaceSnapshots,
+      extensions: state.extensions,
       importStatus: state.importStatus || '',
     });
     return classified;

@@ -1,15 +1,9 @@
 import { serializeVivExtData } from './workspace-model.js';
 
 function parseExtObject(raw) {
-  if (!raw) {
-    return {};
-  }
-  if (typeof raw === 'object') {
-    return { ...raw };
-  }
-  if (typeof raw !== 'string') {
-    return {};
-  }
+  if (!raw) return {};
+  if (typeof raw === 'object') return { ...raw };
+  if (typeof raw !== 'string') return {};
   try {
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === 'object' ? parsed : {};
@@ -32,31 +26,40 @@ export function parseTabTiling(tab) {
   };
 }
 
-export function groupTodayEntries(todayTabs) {
-  if (!Array.isArray(todayTabs)) {
-    return [];
-  }
+function indexTileGroups(allSpaceTabs) {
   const byTileId = new Map();
-  for (const tab of todayTabs) {
+  for (const tab of Array.isArray(allSpaceTabs) ? allSpaceTabs : []) {
     const tiling = parseTabTiling(tab);
-    if (!tiling) {
-      continue;
-    }
+    if (!tiling) continue;
     const list = byTileId.get(tiling.id) || [];
     list.push({ tab, index: tiling.index });
     byTileId.set(tiling.id, list);
   }
+  return byTileId;
+}
 
+export function groupTodayEntries(todayTabs, allSpaceTabs = todayTabs) {
+  const safeToday = Array.isArray(todayTabs) ? todayTabs : [];
+  const safeAll = Array.isArray(allSpaceTabs) && allSpaceTabs.length > 0 ? allSpaceTabs : safeToday;
+  const byTileId = indexTileGroups(safeAll);
+  const todayIds = new Set(safeToday.map((t) => t.id));
   const emittedTiles = new Set();
   const entries = [];
-  for (const tab of todayTabs) {
+
+  // Emit tile groups composed purely of pinned/favorite tabs so they still appear linked
+  for (const [tileId, group] of byTileId.entries()) {
+    if (group.length < 2) continue;
+    const hasTodayMember = group.some((entry) => todayIds.has(entry.tab.id));
+    if (hasTodayMember) continue;
+    emittedTiles.add(tileId);
+    const sortedTabs = [...group].sort((a, b) => a.index - b.index).map((e) => e.tab);
+    entries.push({ kind: 'tile-group', tileId, tabs: sortedTabs });
+  }
+
+  for (const tab of safeToday) {
     const tiling = parseTabTiling(tab);
-    if (!tiling) {
-      entries.push({ kind: 'single', tab });
-      continue;
-    }
-    const group = byTileId.get(tiling.id) || [];
-    if (group.length < 2) {
+    const group = tiling ? byTileId.get(tiling.id) || [] : [];
+    if (!tiling || group.length < 2) {
       entries.push({ kind: 'single', tab });
       continue;
     }
@@ -64,9 +67,7 @@ export function groupTodayEntries(todayTabs) {
       continue;
     }
     emittedTiles.add(tiling.id);
-    const sortedTabs = [...group]
-      .sort((a, b) => a.index - b.index)
-      .map((entry) => entry.tab);
+    const sortedTabs = [...group].sort((a, b) => a.index - b.index).map((e) => e.tab);
     entries.push({ kind: 'tile-group', tileId: tiling.id, tabs: sortedTabs });
   }
   return entries;

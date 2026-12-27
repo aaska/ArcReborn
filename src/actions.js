@@ -1,5 +1,10 @@
 import { STORAGE_KEYS } from './constants.js';
 import {
+  listExtensions,
+  setExtensionEnabled,
+  triggerExtensionAction,
+} from './adapters/extensions-adapter.js';
+import {
   activateTab,
   applyTabExtDataUpdates,
   closeTabs,
@@ -79,6 +84,28 @@ export function createActions({
 
   const actions = {
     onRequestRender: () => render(),
+    onToggleExtensionsPanel: async (isOpen) => {
+      if (isOpen) {
+        state.extensions = await listExtensions();
+      }
+      render();
+    },
+    onTriggerExtension: (ext) => {
+      const result = triggerExtensionAction(ext);
+      if (!result.ok && result.url) {
+        createTabInSpace(state.windowId, result.url, state.activeSpaceId);
+      }
+    },
+    onOpenExtensionOptions: (ext) => {
+      const url = ext?.optionsUrl || `vivaldi://extensions/?id=${encodeURIComponent(ext?.id || '')}`;
+      createTabInSpace(state.windowId, url, state.activeSpaceId);
+    },
+    onToggleExtension: async (extId, enabled) => {
+      await setExtensionEnabled(extId, enabled);
+      state.extensions = await listExtensions();
+      render();
+    },
+    onOpenExtensionsPage: () => createTabInSpace(state.windowId, 'vivaldi://extensions', state.activeSpaceId),
     getSidebarWidth: () => state.sidebarWidth,
     onOpenCommandBar: (initial = '') => openCommandBar(initial),
     onCopyUrl: (url) => navigator.clipboard?.writeText(url).catch(() => {}),

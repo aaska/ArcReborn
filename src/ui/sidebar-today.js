@@ -113,9 +113,10 @@ function renderSingleTodayRow(tab, menuCtx, actions) {
 }
 
 function renderTiledGroupRow(group, menuCtx, actions) {
+  const hasActive = group.tabs.some((tab) => tab.active);
   const container = el('div', {
-    className: 'arc-tile-group',
-    title: 'Tiled tabs (hover for Untile, right-click for actions)',
+    className: `arc-tile-group${hasActive ? ' has-active' : ''}`,
+    title: 'Tiled tabs linked in Split View (hover for Untile, right-click for actions)',
   });
 
   for (const tab of group.tabs) {
@@ -211,7 +212,7 @@ export function renderTodaySection(todayTabs, actions, menuCtx = {}) {
     )
   );
 
-  const grouped = groupTodayEntries(todayTabs);
+  const grouped = groupTodayEntries(todayTabs, menuCtx.allSpaceTabs || todayTabs);
   for (const entry of grouped) {
     section.appendChild(
       entry.kind === 'tile-group'
