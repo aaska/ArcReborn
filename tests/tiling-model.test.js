@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildSpaceTileState,
   buildTileUpdates,
   buildUntileUpdates,
   groupTodayEntries,
@@ -54,6 +55,44 @@ test('groupTodayEntries links tiled Pinned+Today and Pinned+Pinned pairs side-by
   assert.deepEqual(entries[1].tabs.map((t) => t.id), [12, 13]);
   assert.equal(entries[2].kind, 'single');
   assert.equal(entries[2].tab.id, 14);
+});
+
+test('buildSpaceTileState marks visible Pinned tile groups as owned and excludes them from Today', () => {
+  const pinnedA = { id: 10, title: 'Pinned A', vivExtData: { tiling: { id: 'pt1', index: 0 } } };
+  const pinnedB = { id: 11, title: 'Pinned B', vivExtData: { tiling: { id: 'pt1', index: 1 } } };
+  const pinnedC = { id: 12, title: 'Pinned C', vivExtData: { tiling: { id: 'mix', index: 0 } } };
+  const todayD = { id: 13, title: 'Today D', vivExtData: { tiling: { id: 'mix', index: 1 } } };
+  const todayE = { id: 14, title: 'Today E', vivExtData: { tiling: { id: 'tt1', index: 0 } } };
+  const todayF = { id: 15, title: 'Today F', vivExtData: { tiling: { id: 'tt1', index: 1 } } };
+  const hiddenTab = { id: 16, title: 'Hidden', vivExtData: { tiling: { id: 'hid', index: 0 } } };
+  const todayG = { id: 17, title: 'Today G', vivExtData: { tiling: { id: 'hid', index: 1 } } };
+
+  const pinnedTree = [
+    { id: 'pa', type: 'item', title: 'Pinned A', liveTab: pinnedA },
+    { id: 'pb', type: 'item', title: 'Pinned B', liveTab: pinnedB },
+    { id: 'pc', type: 'item', title: 'Pinned C', liveTab: pinnedC },
+    {
+      id: 'fld',
+      type: 'folder',
+      collapsed: true,
+      children: [{ id: 'ph', type: 'item', title: 'Hidden', liveTab: hiddenTab }],
+    },
+  ];
+  const allTabs = [pinnedA, pinnedB, pinnedC, todayD, todayE, todayF, hiddenTab, todayG];
+  const { pinnedOwnedTileIds } = buildSpaceTileState(allTabs, pinnedTree);
+  assert.equal(pinnedOwnedTileIds.has('pt1'), true);
+  assert.equal(pinnedOwnedTileIds.has('mix'), true);
+  assert.equal(pinnedOwnedTileIds.has('tt1'), false);
+  assert.equal(pinnedOwnedTileIds.has('hid'), false);
+
+  const todayEntries = groupTodayEntries(
+    [todayD, todayE, todayF, todayG],
+    allTabs,
+    pinnedOwnedTileIds
+  );
+  assert.equal(todayEntries.length, 2);
+  assert.deepEqual(todayEntries[0].tabs.map((t) => t.id), [14, 15]);
+  assert.deepEqual(todayEntries[1].tabs.map((t) => t.id), [16, 17]);
 });
 
 test('buildTileUpdates uses row for 2-3 tabs, grid for 4+, and preserves workspaceId', () => {

@@ -1,4 +1,4 @@
-import { groupTodayEntries } from '../core/tiling-model.js';
+import { buildSpaceTileState, groupTodayEntries } from '../core/tiling-model.js';
 import { buildTodayTabMenu } from './context-menu-builders.js';
 import { showContextMenu } from './context-menu.js';
 import { el, renderFavicon } from './dom-utils.js';
@@ -212,7 +212,9 @@ export function renderTodaySection(todayTabs, actions, menuCtx = {}) {
     )
   );
 
-  const grouped = groupTodayEntries(todayTabs, menuCtx.allSpaceTabs || todayTabs);
+  const allSpaceTabs = menuCtx.allSpaceTabs || todayTabs;
+  const { pinnedOwnedTileIds } = buildSpaceTileState(allSpaceTabs, menuCtx.pinnedTree || []);
+  const grouped = groupTodayEntries(todayTabs, allSpaceTabs, pinnedOwnedTileIds);
   for (const entry of grouped) {
     section.appendChild(
       entry.kind === 'tile-group'

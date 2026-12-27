@@ -38,7 +38,47 @@ function indexTileGroups(allSpaceTabs) {
   return byTileId;
 }
 
-export function groupTodayEntries(todayTabs, allSpaceTabs = todayTabs) {
+export function collectVisiblePinnedMap(pinnedTreeWithState, map = new Map()) {
+  if (!Array.isArray(pinnedTreeWithState)) {
+    return map;
+  }
+  for (const node of pinnedTreeWithState) {
+    if (!node) continue;
+    if (node.type === 'folder') {
+      if (!node.collapsed) {
+        collectVisiblePinnedMap(node.children, map);
+      }
+      continue;
+    }
+    if (node.type === 'item' && typeof node.liveTab?.id === 'number') {
+      map.set(node.liveTab.id, node);
+    }
+  }
+  return map;
+}
+
+export function buildSpaceTileState(allSpaceTabs, pinnedTreeWithState) {
+  const byTileId = indexTileGroups(allSpaceTabs);
+  const tileGroupsById = new Map();
+  const pinnedItemByTabId = collectVisiblePinnedMap(pinnedTreeWithState);
+  const pinnedOwnedTileIds = new Set();
+
+  for (const [tileId, group] of byTileId.entries()) {
+    if (group.length < 2) continue;
+    const sortedTabs = [...group].sort((a, b) => a.index - b.index).map((e) => e.tab);
+    tileGroupsById.set(tileId, sortedTabs);
+    if (sortedTabs.some((tab) => pinnedItemByTabId.has(tab.id))) {
+      pinnedOwnedTileIds.add(tileId);
+    }
+  }
+  return { tileGroupsById, pinnedOwnedTileIds, pinnedItemByTabId };
+}
+
+export function groupTodayEntries(
+  todayTabs,
+  allSpaceTabs = todayTabs,
+  pinnedOwnedTileIds = new Set()
+) {
   const safeToday = Array.isArray(todayTabs) ? todayTabs : [];
   const safeAll = Array.isArray(allSpaceTabs) && allSpaceTabs.length > 0 ? allSpaceTabs : safeToday;
   const byTileId = indexTileGroups(safeAll);
@@ -46,11 +86,9 @@ export function groupTodayEntries(todayTabs, allSpaceTabs = todayTabs) {
   const emittedTiles = new Set();
   const entries = [];
 
-  // Emit tile groups composed purely of pinned/favorite tabs so they still appear linked
   for (const [tileId, group] of byTileId.entries()) {
-    if (group.length < 2) continue;
-    const hasTodayMember = group.some((entry) => todayIds.has(entry.tab.id));
-    if (hasTodayMember) continue;
+    if (group.length < 2 || pinnedOwnedTileIds.has(tileId)) continue;
+    if (group.some((entry) => todayIds.has(entry.tab.id))) continue;
     emittedTiles.add(tileId);
     const sortedTabs = [...group].sort((a, b) => a.index - b.index).map((e) => e.tab);
     entries.push({ kind: 'tile-group', tileId, tabs: sortedTabs });
@@ -63,7 +101,7 @@ export function groupTodayEntries(todayTabs, allSpaceTabs = todayTabs) {
       entries.push({ kind: 'single', tab });
       continue;
     }
-    if (emittedTiles.has(tiling.id)) {
+    if (pinnedOwnedTileIds.has(tiling.id) || emittedTiles.has(tiling.id)) {
       continue;
     }
     emittedTiles.add(tiling.id);
@@ -81,9 +119,7 @@ function generateTileId() {
 }
 
 export function buildTileUpdates(tabsToTile, existingTileId = '') {
-  if (!Array.isArray(tabsToTile) || tabsToTile.length < 2) {
-    return [];
-  }
+  if (!Array.isArray(tabsToTile) || tabsToTile.length < 2) return [];
   const tileId = existingTileId || generateTileId();
   const layout = tabsToTile.length < 4 ? 'row' : 'grid';
   return tabsToTile.map((tab, index) => ({
@@ -101,13 +137,8 @@ export function stripTilingFromVivExtData(existingRaw) {
 }
 
 export function buildUntileUpdates(tabsToUntile) {
-  if (!Array.isArray(tabsToUntile)) {
-    return [];
-  }
+  if (!Array.isArray(tabsToUntile)) return [];
   return tabsToUntile
     .filter((tab) => tab && typeof tab.id === 'number')
-    .map((tab) => ({
-      tabId: tab.id,
-      vivExtData: stripTilingFromVivExtData(tab.vivExtData),
-    }));
+    .map((tab) => ({ tabId: tab.id, vivExtData: stripTilingFromVivExtData(tab.vivExtData) }));
 }

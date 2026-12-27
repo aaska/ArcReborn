@@ -1,5 +1,9 @@
-import { parseTabTiling } from '../core/tiling-model.js';
-import { buildFolderMenu, buildPinnedItemMenu } from './context-menu-builders.js';
+import { buildSpaceTileState, parseTabTiling } from '../core/tiling-model.js';
+import {
+  buildFolderMenu,
+  buildPinnedItemMenu,
+  buildTodayTabMenu,
+} from './context-menu-builders.js';
 import { showContextMenu } from './context-menu.js';
 import { el, renderFavicon } from './dom-utils.js';
 import {
@@ -29,7 +33,87 @@ function attachRowDrop(node, allowInside, onDropZone) {
   });
 }
 
-function renderPinnedItemNode(item, depth, menuCtx, actions) {
+function renderPinnedTileGroup(tabs, depth, pinnedItemByTabId, menuCtx, actions) {
+  const hasActive = tabs.some((tab) => tab.active);
+  const groupEl = el('div', {
+    className: `arc-tile-group${hasActive ? ' has-active' : ''}`,
+    style: depth > 0 ? `margin-left: ${depth * 14}px` : null,
+    title: 'Tiled tabs linked in Split View (hover for Untile, right-click for actions)',
+  });
+  for (const tab of tabs) {
+    const pinnedItem = pinnedItemByTabId.get(tab.id);
+    const title = pinnedItem?.title || tab.title || tab.url || 'Tab';
+    const cell = el(
+      'div',
+      {
+        className: `arc-item-row arc-tile-cell${tab.active ? ' is-active' : ''}`,
+        title,
+        onClick: () => (pinnedItem ? actions.onOpenPinned(pinnedItem) : actions.onActivateTab(tab.id)),
+        onContextMenu: (event) =>
+          showContextMenu(
+            event,
+            pinnedItem
+              ? buildPinnedItemMenu(pinnedItem, menuCtx, actions)
+              : buildTodayTabMenu(tab, menuCtx, actions)
+          ),
+      },
+      [
+        renderFavicon(pinnedItem || tab),
+        el('span', { className: 'arc-item-title' }, [title]),
+        el(
+          'button',
+          {
+            type: 'button',
+            className: 'arc-icon-btn arc-tile-close',
+            title: pinnedItem ? 'Unload tab' : 'Close tab',
+            onClick: (event) => {
+              event.stopPropagation();
+              if (pinnedItem) actions.onUnloadPinned(pinnedItem);
+              else actions.onCloseTab(tab.id);
+            },
+          },
+          [pinnedItem ? '−' : '×']
+        ),
+      ]
+    );
+    attachDragPayload(
+      cell,
+      pinnedItem ? { kind: 'pinned-node', nodeId: pinnedItem.id } : { kind: 'tab', tabId: tab.id }
+    );
+    groupEl.appendChild(cell);
+  }
+  groupEl.appendChild(
+    el(
+      'button',
+      {
+        type: 'button',
+        className: 'arc-icon-btn arc-tile-untile',
+        title: 'Untile tabs',
+        onClick: (event) => {
+          event.stopPropagation();
+          actions.onUntileTabs?.(tabs.map((tab) => tab.id));
+        },
+      },
+      ['⊟']
+    )
+  );
+  return groupEl;
+}
+
+function renderPinnedItemNode(item, depth, menuCtx, tileState, renderedTileIds, actions) {
+  const tileId = item.liveTab ? parseTabTiling(item.liveTab)?.id : null;
+  if (tileId && tileState.tileGroupsById.has(tileId)) {
+    if (renderedTileIds.has(tileId)) return null;
+    renderedTileIds.add(tileId);
+    return renderPinnedTileGroup(
+      tileState.tileGroupsById.get(tileId),
+      depth,
+      tileState.pinnedItemByTabId,
+      menuCtx,
+      actions
+    );
+  }
+
   const row = el(
     'div',
     {
@@ -42,9 +126,6 @@ function renderPinnedItemNode(item, depth, menuCtx, actions) {
     [
       renderFavicon(item),
       el('span', { className: 'arc-item-title' }, [item.title || item.url]),
-      item.liveTab && parseTabTiling(item.liveTab)
-        ? el('span', { className: 'arc-tiled-badge', title: 'Tiled in Split View' }, ['⊞'])
-        : null,
       item.liveTab ? el('span', { className: 'arc-live-dot', title: 'Loaded' }) : null,
       el('div', { className: 'arc-row-actions' }, [
         item.liveTab
@@ -85,7 +166,7 @@ function renderPinnedItemNode(item, depth, menuCtx, actions) {
   return row;
 }
 
-function renderPinnedFolderNode(folder, depth, menuCtx, actions) {
+function renderPinnedFolderNode(folder, depth, menuCtx, tileState, renderedTileIds, actions) {
   const wrapper = el('div', { className: 'arc-folder-wrapper' });
   const header = el(
     'div',
@@ -137,11 +218,10 @@ function renderPinnedFolderNode(folder, depth, menuCtx, actions) {
   if (!folder.collapsed && Array.isArray(folder.children)) {
     const childList = el('div', { className: 'arc-folder-children' });
     for (const child of folder.children) {
-      childList.appendChild(
-        child.type === 'folder'
-          ? renderPinnedFolderNode(child, depth + 1, menuCtx, actions)
-          : renderPinnedItemNode(child, depth + 1, menuCtx, actions)
-      );
+      const rendered = child.type === 'folder'
+        ? renderPinnedFolderNode(child, depth + 1, menuCtx, tileState, renderedTileIds, actions)
+        : renderPinnedItemNode(child, depth + 1, menuCtx, tileState, renderedTileIds, actions);
+      if (rendered) childList.appendChild(rendered);
     }
     wrapper.appendChild(childList);
   }
@@ -150,6 +230,9 @@ function renderPinnedFolderNode(folder, depth, menuCtx, actions) {
 
 export function renderPinnedSection(spaceName, pinnedTree, actions, menuCtx = {}) {
   const ctx = { ...menuCtx, pinnedTree };
+  const tileState = buildSpaceTileState(menuCtx.allSpaceTabs || [], pinnedTree);
+  const renderedTileIds = new Set();
+
   const section = el('div', {
     className: 'arc-pinned-section',
     onDragOver: (event) => {
@@ -181,11 +264,10 @@ export function renderPinnedSection(spaceName, pinnedTree, actions, menuCtx = {}
   );
 
   for (const node of pinnedTree) {
-    section.appendChild(
-      node.type === 'folder'
-        ? renderPinnedFolderNode(node, 0, ctx, actions)
-        : renderPinnedItemNode(node, 0, ctx, actions)
-    );
+    const rendered = node.type === 'folder'
+      ? renderPinnedFolderNode(node, 0, ctx, tileState, renderedTileIds, actions)
+      : renderPinnedItemNode(node, 0, ctx, tileState, renderedTileIds, actions);
+    if (rendered) section.appendChild(rendered);
   }
   return section;
 }
