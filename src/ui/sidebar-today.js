@@ -3,7 +3,7 @@ import { el, renderFavicon } from './dom-utils.js';
 import {
   attachDragPayload,
   clearDropClasses,
-  getVerticalDropZone,
+  getTodayDropZone,
   parseDragPayload,
 } from './sidebar-favorites.js';
 
@@ -23,7 +23,7 @@ function attachTodayDrop(node, onDropZone) {
   node.addEventListener('dragover', (event) => {
     event.preventDefault();
     event.stopPropagation();
-    applyTodayDropClass(node, getVerticalDropZone(event, node, true));
+    applyTodayDropClass(node, getTodayDropZone(event, node));
   });
   node.addEventListener('dragleave', () => {
     clearDropClasses(node);
@@ -32,7 +32,7 @@ function attachTodayDrop(node, onDropZone) {
   node.addEventListener('drop', (event) => {
     event.preventDefault();
     event.stopPropagation();
-    const zone = getVerticalDropZone(event, node, true);
+    const zone = getTodayDropZone(event, node);
     clearDropClasses(node);
     node.classList.remove('is-drop-tile');
     onDropZone(parseDragPayload(event), zone);
@@ -44,13 +44,28 @@ function renderSingleTodayRow(tab, actions) {
     'div',
     {
       className: `arc-item-row arc-today-row${tab.active ? ' is-active' : ''}`,
-      title: `${tab.title || tab.url || 'New Tab'} (drop another tab onto center to tile side-by-side)`,
+      title: `${tab.title || tab.url || 'New Tab'} (drop onto center/right to tile side-by-side)`,
       onClick: () => actions.onActivateTab(tab.id),
     },
     [
       renderFavicon(tab),
       el('span', { className: 'arc-item-title' }, [tab.title || tab.url || 'New Tab']),
       el('div', { className: 'arc-row-actions' }, [
+        !tab.active
+          ? el(
+              'button',
+              {
+                type: 'button',
+                className: 'arc-icon-btn',
+                title: 'Tile side-by-side with active tab',
+                onClick: (event) => {
+                  event.stopPropagation();
+                  actions.onTileWithActive?.(tab.id);
+                },
+              },
+              ['⊞']
+            )
+          : null,
         el(
           'button',
           {
@@ -85,7 +100,7 @@ function renderSingleTodayRow(tab, actions) {
     if (payload?.kind !== 'tab' || payload.tabId === undefined) {
       return;
     }
-    if (zone === 'inside') {
+    if (zone === 'tile') {
       actions.onTileTabs?.(payload.tabId, tab.id);
     } else {
       actions.onReorderTab?.(payload.tabId, tab.id, zone);
@@ -151,7 +166,7 @@ function renderTiledGroupRow(group, actions) {
       return;
     }
     const anchor = zone === 'after' ? group.tabs[group.tabs.length - 1] : group.tabs[0];
-    if (zone === 'inside') {
+    if (zone === 'tile') {
       actions.onTileTabs?.(payload.tabId, group.tabs[0].id);
     } else {
       actions.onReorderTab?.(payload.tabId, anchor.id, zone);

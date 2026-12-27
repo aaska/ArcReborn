@@ -95,7 +95,7 @@ export function buildTileUpdates(tabsToTile, existingTileId = '') {
 
 export function stripTilingFromVivExtData(existingRaw) {
   const obj = parseExtObject(existingRaw);
-  delete obj.tiling;
+  obj.tiling = null;
   return JSON.stringify(obj);
 }
 

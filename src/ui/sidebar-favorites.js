@@ -35,6 +35,16 @@ export function getVerticalDropZone(event, node, allowInside = false) {
   return ratio < 0.5 ? 'before' : 'after';
 }
 
+export function getTodayDropZone(event, node) {
+  const rect = node.getBoundingClientRect();
+  const xRatio = rect.width > 0 ? (event.clientX - rect.left) / rect.width : 0;
+  const yRatio = rect.height > 0 ? (event.clientY - rect.top) / rect.height : 0.5;
+  if (xRatio >= 0.55 || (yRatio >= 0.25 && yRatio <= 0.75)) {
+    return 'tile';
+  }
+  return yRatio < 0.5 ? 'before' : 'after';
+}
+
 export function applyDropClass(node, zone) {
   clearDropClasses(node);
   if (zone === 'before') node.classList.add('is-drop-before');

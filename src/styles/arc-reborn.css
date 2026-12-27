@@ -872,8 +872,25 @@ body.arcreborn-installed:not(.arcreborn-active) .arc-restore-mod-btn {
 
 .arc-item-row.is-drop-tile,
 .arc-tile-group.is-drop-tile {
+  position: relative;
   outline: 1.5px solid var(--arc-accent);
-  background: rgba(124, 140, 255, 0.18);
+  background: rgba(124, 140, 255, 0.22);
+}
+
+.arc-item-row.is-drop-tile::after,
+.arc-tile-group.is-drop-tile::after {
+  content: '⊞ Tile';
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--arc-accent);
+  color: #11131a;
+  pointer-events: none;
 }
 
 /* Inline Workspace Manager */
@@ -978,6 +995,47 @@ body.arcreborn-installed:not(.arcreborn-active) .arc-restore-mod-btn {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.arc-space-icon-btn {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--arc-sidebar-fg);
+  cursor: pointer;
+  padding: 0;
+}
+
+.arc-space-icon-btn:hover {
+  border-color: var(--arc-accent);
+  background: var(--arc-surface-hover);
+}
+
+.arc-space-icon-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px;
+  margin: 2px 0 4px;
+  border-radius: 8px;
+  border: 1px solid var(--arc-border);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.arc-icon-btn:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.arc-icon-btn:disabled:hover {
+  background: transparent;
+  opacity: 0.25;
 }
 
 .arc-space-mgr-actions {

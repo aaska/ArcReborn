@@ -175,6 +175,61 @@ export function isNewBlankTab(tab) {
   );
 }
 
+export function reorderWorkspaces(workspaces, spaceId, delta) {
+  if (!Array.isArray(workspaces) || !spaceId || spaceId === DEFAULT_SPACE_ID || !delta) {
+    return Array.isArray(workspaces) ? workspaces : [];
+  }
+  const index = workspaces.findIndex((ws) => ws && ws.id === spaceId && !ws.isDefault);
+  if (index === -1) {
+    return workspaces;
+  }
+  const targetIndex = index + (delta > 0 ? 1 : -1);
+  if (targetIndex < 1 || targetIndex >= workspaces.length) {
+    return workspaces;
+  }
+  const next = workspaces.slice();
+  const [moved] = next.splice(index, 1);
+  next.splice(targetIndex, 0, moved);
+  return next;
+}
+
+export function applyWorkspaceMetadata(workspaces, spaceMeta = {}) {
+  if (!Array.isArray(workspaces)) {
+    return [];
+  }
+  const overrides = spaceMeta?.overrides && typeof spaceMeta.overrides === 'object'
+    ? spaceMeta.overrides
+    : {};
+  const order = Array.isArray(spaceMeta?.order) ? spaceMeta.order : [];
+
+  const patched = workspaces.map((ws) => {
+    const ov = overrides[ws.id];
+    if (!ov || typeof ov !== 'object') {
+      return ws;
+    }
+    return {
+      ...ws,
+      name: typeof ov.name === 'string' && ov.name.trim() ? ov.name.trim() : ws.name,
+      icon: typeof ov.icon === 'string' && ov.icon.trim() ? ov.icon.trim() : ws.icon,
+      iconType: ov.iconType || ws.iconType,
+      svgMarkup: ov.svgMarkup !== undefined ? ov.svgMarkup : ws.svgMarkup,
+    };
+  });
+
+  if (order.length === 0) {
+    return patched;
+  }
+  const defaults = patched.filter((ws) => ws.isDefault || ws.id === DEFAULT_SPACE_ID);
+  const rest = patched.filter((ws) => !ws.isDefault && ws.id !== DEFAULT_SPACE_ID);
+  const rank = new Map(order.map((id, idx) => [String(id), idx]));
+  rest.sort((a, b) => {
+    const ra = rank.has(a.id) ? rank.get(a.id) : Number.MAX_SAFE_INTEGER;
+    const rb = rank.has(b.id) ? rank.get(b.id) : Number.MAX_SAFE_INTEGER;
+    return ra - rb;
+  });
+  return [...defaults, ...rest];
+}
+
 export function getSpaceTheme(spaceId, customThemes = {}) {
   const key = typeof spaceId === 'string' && spaceId ? spaceId : DEFAULT_SPACE_ID;
   const preferredId = customThemes && typeof customThemes === 'object'

@@ -5,6 +5,7 @@ import {
   STORAGE_KEYS,
 } from './constants.js';
 import {
+  applyWorkspaceMetadata,
   clampSidebarWidth,
   normalizeWorkspaces,
 } from './core/workspace-model.js';
@@ -39,12 +40,18 @@ export function buildInitialState(windowId, stored, rawWorkspaces) {
   const customSpaces = Array.isArray(stored[STORAGE_KEYS.CUSTOM_SPACES])
     ? stored[STORAGE_KEYS.CUSTOM_SPACES]
     : [];
+  const rawMeta = stored[STORAGE_KEYS.SPACE_META];
+  const spaceMeta = {
+    order: Array.isArray(rawMeta?.order) ? rawMeta.order : [],
+    overrides: isObjectRecord(rawMeta?.overrides) ? rawMeta.overrides : {},
+  };
   const sidebarState = stored[STORAGE_KEYS.SIDEBAR_STATE];
   return {
     windowId,
     tabs: [],
     customSpaces,
-    workspaces: normalizeWorkspaces(rawWorkspaces, customSpaces),
+    spaceMeta,
+    workspaces: applyWorkspaceMetadata(normalizeWorkspaces(rawWorkspaces, customSpaces), spaceMeta),
     activeSpaceId: DEFAULT_SPACE_ID,
     favorites: Array.isArray(stored[STORAGE_KEYS.FAVORITES]) ? stored[STORAGE_KEYS.FAVORITES] : [],
     pinnedBySpace: isObjectRecord(stored[STORAGE_KEYS.PINNED_BY_SPACE])

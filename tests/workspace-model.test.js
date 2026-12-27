@@ -8,11 +8,13 @@ import {
   SPACE_COLOR_PRESETS,
 } from '../src/constants.js';
 import {
+  applyWorkspaceMetadata,
   clampSidebarWidth,
   getSpaceTheme,
   isNewBlankTab,
   normalizeWorkspaces,
   parseTabWorkspaceId,
+  reorderWorkspaces,
   resolveActiveWorkspaceId,
   serializeVivExtData,
   toVivaldiCreateWorkspaceId,
@@ -127,4 +129,36 @@ test('isNewBlankTab detects empty, about:blank, and Vivaldi/Chrome startpages', 
   assert.equal(isNewBlankTab({ url: 'chrome://newtab' }), true);
   assert.equal(isNewBlankTab({ url: 'chrome://vivaldi-webui/startpage?section=Speed-dials' }), true);
   assert.equal(isNewBlankTab({ url: 'https://github.com' }), false);
+});
+
+test('reorderWorkspaces moves non-default spaces within bounds and keeps Default fixed', () => {
+  const list = [
+    { id: 'default', name: 'Default', isDefault: true },
+    { id: 'a', name: 'Work', isDefault: false },
+    { id: 'b', name: 'Home', isDefault: false },
+    { id: 'c', name: 'Travel', isDefault: false },
+  ];
+  assert.deepEqual(reorderWorkspaces(list, 'c', -1).map((w) => w.id), ['default', 'a', 'c', 'b']);
+  assert.deepEqual(reorderWorkspaces(list, 'a', 1).map((w) => w.id), ['default', 'b', 'a', 'c']);
+  assert.equal(reorderWorkspaces(list, 'default', 1), list);
+  assert.equal(reorderWorkspaces(list, 'a', -1), list);
+  assert.equal(reorderWorkspaces(list, 'c', 1), list);
+});
+
+test('applyWorkspaceMetadata applies icon/name overrides and saved order', () => {
+  const base = [
+    { id: 'default', name: 'Default', icon: '✦', iconType: 'text', svgMarkup: '', isDefault: true },
+    { id: 'a', name: 'Work', icon: 'W', iconType: 'text', svgMarkup: '', isDefault: false },
+    { id: 'b', name: 'Home', icon: 'H', iconType: 'text', svgMarkup: '', isDefault: false },
+    { id: 'c', name: 'New', icon: 'N', iconType: 'text', svgMarkup: '', isDefault: false },
+  ];
+  const result = applyWorkspaceMetadata(base, {
+    order: ['b', 'a'],
+    overrides: {
+      a: { name: 'Office', icon: '💼', iconType: 'text', svgMarkup: '' },
+    },
+  });
+  assert.deepEqual(result.map((w) => w.id), ['default', 'b', 'a', 'c']);
+  assert.equal(result[2].name, 'Office');
+  assert.equal(result[2].icon, '💼');
 });

@@ -115,7 +115,7 @@ export function createSidebarView(actions) {
       renderTodaySection(vm.todayTabs, actions),
     ]);
 
-    sidebarEl.replaceChildren(
+    const children = [
       renderTopBar(vm.activeTab),
       scrollArea,
       drawerOpen
@@ -131,8 +131,9 @@ export function createSidebarView(actions) {
           })
         : null,
       renderSpacesBar(vm.workspaces, vm.activeSpaceId, actions),
-      resizeHandle
-    );
+      resizeHandle,
+    ].filter(Boolean);
+    sidebarEl.replaceChildren(...children);
     focusCreateSpace = false;
     scrollArea.scrollTop = prevScrollTop;
   }

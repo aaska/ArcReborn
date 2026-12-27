@@ -13,6 +13,7 @@ export const STORAGE_KEYS = Object.freeze({
   FAVORITES: 'arcreborn_favorites',
   PINNED_BY_SPACE: 'arcreborn_pinned_by_space',
   SPACE_THEMES: 'arcreborn_space_themes',
+  SPACE_META: 'arcreborn_space_meta',
   ARCHIVE: 'arcreborn_archive',
   SETTINGS: 'arcreborn_settings',
   SIDEBAR_STATE: 'arcreborn_sidebar_state',

@@ -56,10 +56,12 @@ test('buildTileUpdates uses row for 2-3 tabs, grid for 4+, and preserves workspa
   assert.equal(buildTileUpdates([{ id: 1 }]).length, 0);
 });
 
-test('buildUntileUpdates removes tiling while keeping workspaceId intact', () => {
+test('buildUntileUpdates sets tiling: null while keeping workspaceId intact', () => {
   const raw = '{"workspaceId":77,"tiling":{"id":"g1","layout":"row","index":0}}';
-  assert.deepEqual(JSON.parse(stripTilingFromVivExtData(raw)), { workspaceId: 77 });
+  const stripped = stripTilingFromVivExtData(raw);
+  assert.deepEqual(JSON.parse(stripped), { workspaceId: 77, tiling: null });
+  assert.equal(parseTabTiling({ vivExtData: stripped }), null);
   const updates = buildUntileUpdates([{ id: 10, vivExtData: raw }]);
   assert.equal(updates.length, 1);
-  assert.deepEqual(JSON.parse(updates[0].vivExtData), { workspaceId: 77 });
+  assert.deepEqual(JSON.parse(updates[0].vivExtData), { workspaceId: 77, tiling: null });
 });

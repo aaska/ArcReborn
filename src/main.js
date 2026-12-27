@@ -33,6 +33,7 @@ import {
   reconcileBindings,
 } from './core/sidebar-model.js';
 import {
+  applyWorkspaceMetadata,
   isNewBlankTab,
   normalizeWorkspaces,
   parseTabWorkspaceId,
@@ -236,7 +237,10 @@ async function bootstrap() {
   subscribeTabCreated(controller.handleTabCreated);
   subscribeTabEvents(debounce(controller.refreshTabs, REFRESH_DEBOUNCE_MS));
   onWorkspacesChanged((rawList) => {
-    controller.state.workspaces = normalizeWorkspaces(rawList, controller.state.customSpaces);
+    controller.state.workspaces = applyWorkspaceMetadata(
+      normalizeWorkspaces(rawList, controller.state.customSpaces),
+      controller.state.spaceMeta
+    );
     controller.refreshTabs();
   });
 

@@ -119,6 +119,13 @@ export function createActions({
       await saveState({ [STORAGE_KEYS.FAVORITES]: state.favorites });
       render();
     },
+    onTileWithActive: async (tabId) => {
+      const active = state.tabs.find(
+        (item) => item.active && item.id !== tabId && parseTabWorkspaceId(item) === state.activeSpaceId
+      );
+      if (!active) return;
+      await actions.onTileTabs(tabId, active.id);
+    },
     onTileTabs: async (draggedTabId, targetTabId) => {
       if (draggedTabId === targetTabId) return;
       const dragged = state.tabs.find((item) => item.id === draggedTabId);
@@ -132,6 +139,7 @@ export function createActions({
         ? groupTabs
         : [...groupTabs, dragged];
       await applyTabExtDataUpdates(buildTileUpdates(nextTabs, existingTile?.id));
+      await activateTab(dragged.id);
       await activateTab(target.id);
       await refreshTabs();
     },

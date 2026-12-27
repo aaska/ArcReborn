@@ -18,8 +18,10 @@ import {
   removeNodeById,
 } from './core/sidebar-model.js';
 import {
+  applyWorkspaceMetadata,
   normalizeWorkspaces,
   parseTabWorkspaceId,
+  reorderWorkspaces,
 } from './core/workspace-model.js';
 
 export function createSpaceActions({
@@ -29,6 +31,18 @@ export function createSpaceActions({
   refreshTabs,
   openSpaceManager,
 }) {
+  function saveMeta() {
+    return saveState({ [STORAGE_KEYS.SPACE_META]: state.spaceMeta });
+  }
+
+  function applyOverride(spaceId, patch) {
+    const prev = state.spaceMeta.overrides[spaceId] || {};
+    state.spaceMeta = {
+      ...state.spaceMeta,
+      overrides: { ...state.spaceMeta.overrides, [spaceId]: { ...prev, ...patch } },
+    };
+  }
+
   return {
     onOpenSpaceManager: () => openSpaceManager?.(),
     onSwitchSpace: async (spaceId) => {
@@ -44,9 +58,8 @@ export function createSpaceActions({
         ? state.tabs.find((item) => item.id !== tabId && parseTabWorkspaceId(item) === sourceSpaceId)
         : null;
       await moveTabToSpace([tabId], targetSpaceId);
-      if (tab.active && sibling) {
-        await activateTab(sibling.id);
-      } else if (tab.active) {
+      if (tab.active && sibling) await activateTab(sibling.id);
+      else if (tab.active) {
         state.activeSpaceId = targetSpaceId;
         await notifyActiveWorkspace(state.windowId, targetSpaceId);
       }
@@ -73,16 +86,12 @@ export function createSpaceActions({
       const name = String(rawName || '').trim();
       if (!name) return;
       const icon = String(rawIcon || '').trim() || name[0].toUpperCase();
-      const newSpace = {
-        id: String(Date.now()),
-        name,
-        icon,
-        iconType: 'text',
-        svgMarkup: '',
-        isDefault: false,
-      };
+      const newSpace = { id: String(Date.now()), name, icon, iconType: 'text', svgMarkup: '', isDefault: false };
       state.customSpaces = [...state.customSpaces, newSpace];
-      state.workspaces = normalizeWorkspaces(state.workspaces, state.customSpaces);
+      state.workspaces = applyWorkspaceMetadata(
+        normalizeWorkspaces(state.workspaces, state.customSpaces),
+        state.spaceMeta
+      );
       state.activeSpaceId = newSpace.id;
       await saveState({ [STORAGE_KEYS.CUSTOM_SPACES]: state.customSpaces });
       await saveWorkspacesList(state.workspaces);
@@ -92,18 +101,44 @@ export function createSpaceActions({
     onRenameSpace: async (spaceId, rawName) => {
       const name = String(rawName || '').trim();
       if (!spaceId || spaceId === DEFAULT_SPACE_ID || !name) return;
+      applyOverride(spaceId, { name });
       const patch = (ws) => (ws.id === spaceId ? { ...ws, name } : ws);
       state.customSpaces = state.customSpaces.map(patch);
       state.workspaces = state.workspaces.map(patch);
+      await saveMeta();
       await saveState({ [STORAGE_KEYS.CUSTOM_SPACES]: state.customSpaces });
+      await saveWorkspacesList(state.workspaces);
+      render();
+    },
+    onUpdateSpaceIcon: async (spaceId, rawIcon) => {
+      const icon = String(rawIcon || '').trim();
+      if (!spaceId || !icon) return;
+      const iconPatch = { icon, iconType: 'text', svgMarkup: '' };
+      applyOverride(spaceId, iconPatch);
+      const patch = (ws) => (ws.id === spaceId ? { ...ws, ...iconPatch } : ws);
+      state.customSpaces = state.customSpaces.map(patch);
+      state.workspaces = state.workspaces.map(patch);
+      await saveMeta();
+      await saveState({ [STORAGE_KEYS.CUSTOM_SPACES]: state.customSpaces });
+      await saveWorkspacesList(state.workspaces);
+      render();
+    },
+    onMoveSpace: async (spaceId, delta) => {
+      const next = reorderWorkspaces(state.workspaces, spaceId, delta);
+      if (next === state.workspaces) return;
+      state.workspaces = next;
+      state.spaceMeta = {
+        ...state.spaceMeta,
+        order: next.filter((ws) => !ws.isDefault && ws.id !== DEFAULT_SPACE_ID).map((ws) => ws.id),
+      };
+      await saveMeta();
       await saveWorkspacesList(state.workspaces);
       render();
     },
     onImportSpaces: async (rawText) => {
       try {
-        const bundle = parseImportPayload(rawText);
         const merged = mergeImportIntoState({
-          bundle,
+          bundle: parseImportPayload(rawText),
           existingWorkspaces: state.workspaces,
           existingCustomSpaces: state.customSpaces,
           existingFavorites: state.favorites,
@@ -111,7 +146,7 @@ export function createSpaceActions({
           existingSpaceThemes: state.spaceThemes,
         });
         state.customSpaces = merged.customSpaces;
-        state.workspaces = merged.workspaces;
+        state.workspaces = applyWorkspaceMetadata(merged.workspaces, state.spaceMeta);
         state.favorites = merged.favorites;
         state.pinnedBySpace = merged.pinnedBySpace;
         state.spaceThemes = merged.spaceThemes;
@@ -131,17 +166,18 @@ export function createSpaceActions({
     },
     onDeleteSpace: async (spaceId) => {
       if (!spaceId || spaceId === DEFAULT_SPACE_ID) return;
-      const orphans = state.tabs
-        .filter((tab) => parseTabWorkspaceId(tab) === spaceId)
-        .map((tab) => tab.id);
-      if (orphans.length > 0) {
-        await moveTabToSpace(orphans, DEFAULT_SPACE_ID);
-      }
+      const orphans = state.tabs.filter((t) => parseTabWorkspaceId(t) === spaceId).map((t) => t.id);
+      if (orphans.length > 0) await moveTabToSpace(orphans, DEFAULT_SPACE_ID);
       state.customSpaces = state.customSpaces.filter((ws) => ws.id !== spaceId);
       state.workspaces = state.workspaces.filter((ws) => ws.id !== spaceId);
-      if (state.activeSpaceId === spaceId) {
-        state.activeSpaceId = DEFAULT_SPACE_ID;
-      }
+      const nextOverrides = { ...state.spaceMeta.overrides };
+      delete nextOverrides[spaceId];
+      state.spaceMeta = {
+        order: state.spaceMeta.order.filter((id) => id !== spaceId),
+        overrides: nextOverrides,
+      };
+      if (state.activeSpaceId === spaceId) state.activeSpaceId = DEFAULT_SPACE_ID;
+      await saveMeta();
       await saveState({ [STORAGE_KEYS.CUSTOM_SPACES]: state.customSpaces });
       await saveWorkspacesList(state.workspaces);
       await refreshTabs();
