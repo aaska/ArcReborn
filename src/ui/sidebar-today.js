@@ -1,4 +1,6 @@
 import { groupTodayEntries } from '../core/tiling-model.js';
+import { buildTodayTabMenu } from './context-menu-builders.js';
+import { showContextMenu } from './context-menu.js';
 import { el, renderFavicon } from './dom-utils.js';
 import {
   attachDragPayload,
@@ -39,13 +41,14 @@ function attachTodayDrop(node, onDropZone) {
   });
 }
 
-function renderSingleTodayRow(tab, actions) {
+function renderSingleTodayRow(tab, menuCtx, actions) {
   const row = el(
     'div',
     {
       className: `arc-item-row arc-today-row${tab.active ? ' is-active' : ''}`,
-      title: `${tab.title || tab.url || 'New Tab'} (drop onto center/right to tile side-by-side)`,
+      title: `${tab.title || tab.url || 'New Tab'} (right-click for Split View & actions)`,
       onClick: () => actions.onActivateTab(tab.id),
+      onContextMenu: (event) => showContextMenu(event, buildTodayTabMenu(tab, menuCtx, actions)),
     },
     [
       renderFavicon(tab),
@@ -109,10 +112,10 @@ function renderSingleTodayRow(tab, actions) {
   return row;
 }
 
-function renderTiledGroupRow(group, actions) {
+function renderTiledGroupRow(group, menuCtx, actions) {
   const container = el('div', {
     className: 'arc-tile-group',
-    title: 'Tiled tabs (hover for Untile, or drop tab onto center to add)',
+    title: 'Tiled tabs (hover for Untile, right-click for actions)',
   });
 
   for (const tab of group.tabs) {
@@ -122,6 +125,7 @@ function renderTiledGroupRow(group, actions) {
         className: `arc-item-row arc-tile-cell${tab.active ? ' is-active' : ''}`,
         title: tab.title || tab.url || 'New Tab',
         onClick: () => actions.onActivateTab(tab.id),
+        onContextMenu: (event) => showContextMenu(event, buildTodayTabMenu(tab, menuCtx, actions)),
       },
       [
         renderFavicon(tab),
@@ -175,7 +179,7 @@ function renderTiledGroupRow(group, actions) {
   return container;
 }
 
-export function renderTodaySection(todayTabs, actions) {
+export function renderTodaySection(todayTabs, actions, menuCtx = {}) {
   const section = el('div', { className: 'arc-today-section' });
   section.appendChild(
     el('div', { className: 'arc-divider-row' }, [
@@ -211,8 +215,8 @@ export function renderTodaySection(todayTabs, actions) {
   for (const entry of grouped) {
     section.appendChild(
       entry.kind === 'tile-group'
-        ? renderTiledGroupRow(entry, actions)
-        : renderSingleTodayRow(entry.tab, actions)
+        ? renderTiledGroupRow(entry, menuCtx, actions)
+        : renderSingleTodayRow(entry.tab, menuCtx, actions)
     );
   }
   return section;

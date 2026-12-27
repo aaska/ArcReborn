@@ -1,3 +1,5 @@
+import { buildFolderMenu, buildPinnedItemMenu } from './context-menu-builders.js';
+import { showContextMenu } from './context-menu.js';
 import { el, renderFavicon } from './dom-utils.js';
 import {
   applyDropClass,
@@ -26,7 +28,7 @@ function attachRowDrop(node, allowInside, onDropZone) {
   });
 }
 
-function renderPinnedItemNode(item, depth, actions) {
+function renderPinnedItemNode(item, depth, menuCtx, actions) {
   const row = el(
     'div',
     {
@@ -34,6 +36,7 @@ function renderPinnedItemNode(item, depth, actions) {
       style: `padding-left: ${10 + depth * 14}px`,
       title: item.url,
       onClick: () => actions.onOpenPinned(item),
+      onContextMenu: (event) => showContextMenu(event, buildPinnedItemMenu(item, menuCtx, actions)),
     },
     [
       renderFavicon(item),
@@ -78,7 +81,7 @@ function renderPinnedItemNode(item, depth, actions) {
   return row;
 }
 
-function renderPinnedFolderNode(folder, depth, actions) {
+function renderPinnedFolderNode(folder, depth, menuCtx, actions) {
   const wrapper = el('div', { className: 'arc-folder-wrapper' });
   const header = el(
     'div',
@@ -86,6 +89,7 @@ function renderPinnedFolderNode(folder, depth, actions) {
       className: 'arc-item-row arc-folder-row',
       style: `padding-left: ${8 + depth * 14}px`,
       onClick: () => actions.onToggleFolder(folder.id),
+      onContextMenu: (event) => showContextMenu(event, buildFolderMenu(folder, menuCtx, actions)),
     },
     [
       el('span', { className: 'arc-folder-chevron' }, [folder.collapsed ? '▸' : '▾']),
@@ -131,8 +135,8 @@ function renderPinnedFolderNode(folder, depth, actions) {
     for (const child of folder.children) {
       childList.appendChild(
         child.type === 'folder'
-          ? renderPinnedFolderNode(child, depth + 1, actions)
-          : renderPinnedItemNode(child, depth + 1, actions)
+          ? renderPinnedFolderNode(child, depth + 1, menuCtx, actions)
+          : renderPinnedItemNode(child, depth + 1, menuCtx, actions)
       );
     }
     wrapper.appendChild(childList);
@@ -140,7 +144,8 @@ function renderPinnedFolderNode(folder, depth, actions) {
   return wrapper;
 }
 
-export function renderPinnedSection(spaceName, pinnedTree, actions) {
+export function renderPinnedSection(spaceName, pinnedTree, actions, menuCtx = {}) {
+  const ctx = { ...menuCtx, pinnedTree };
   const section = el('div', {
     className: 'arc-pinned-section',
     onDragOver: (event) => {
@@ -174,8 +179,8 @@ export function renderPinnedSection(spaceName, pinnedTree, actions) {
   for (const node of pinnedTree) {
     section.appendChild(
       node.type === 'folder'
-        ? renderPinnedFolderNode(node, 0, actions)
-        : renderPinnedItemNode(node, 0, actions)
+        ? renderPinnedFolderNode(node, 0, ctx, actions)
+        : renderPinnedItemNode(node, 0, ctx, actions)
     );
   }
   return section;

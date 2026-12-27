@@ -60,6 +60,9 @@ export function buildInitialState(windowId, stored, rawWorkspaces) {
     spaceThemes: isObjectRecord(stored[STORAGE_KEYS.SPACE_THEMES])
       ? stored[STORAGE_KEYS.SPACE_THEMES]
       : {},
+    spaceSnapshots: Array.isArray(stored[STORAGE_KEYS.SPACE_SNAPSHOTS])
+      ? stored[STORAGE_KEYS.SPACE_SNAPSHOTS]
+      : [],
     archive: Array.isArray(stored[STORAGE_KEYS.ARCHIVE]) ? stored[STORAGE_KEYS.ARCHIVE] : [],
     settings: {
       ...DEFAULT_SETTINGS,

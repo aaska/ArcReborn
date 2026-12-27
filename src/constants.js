@@ -14,6 +14,7 @@ export const STORAGE_KEYS = Object.freeze({
   PINNED_BY_SPACE: 'arcreborn_pinned_by_space',
   SPACE_THEMES: 'arcreborn_space_themes',
   SPACE_META: 'arcreborn_space_meta',
+  SPACE_SNAPSHOTS: 'arcreborn_space_snapshots',
   ARCHIVE: 'arcreborn_archive',
   SETTINGS: 'arcreborn_settings',
   SIDEBAR_STATE: 'arcreborn_sidebar_state',
@@ -113,10 +114,13 @@ export const DOM_IDS = Object.freeze({
   ARCHIVE_DRAWER: 'arcreborn-archive-drawer',
   EXPAND_HANDLE: 'arcreborn-expand-handle',
   RESTORE_MOD_BTN: 'arcreborn-restore-mod-btn',
+  CONTEXT_MENU: 'arcreborn-context-menu',
+  WEBVIEW_DROP: 'arcreborn-webview-drop',
   INSTALLED_CLASS: 'arcreborn-installed',
   ACTIVE_CLASS: 'arcreborn-active',
   COLLAPSED_CLASS: 'arcreborn-collapsed',
   RESIZING_CLASS: 'arcreborn-resizing',
+  DRAGGING_TAB_CLASS: 'arcreborn-dragging-tab',
 });
 
 export const PATCH_MARKERS = Object.freeze({

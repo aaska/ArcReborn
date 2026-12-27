@@ -1,3 +1,6 @@
+import { DOM_IDS } from '../constants.js';
+import { buildFavoriteMenu } from './context-menu-builders.js';
+import { showContextMenu } from './context-menu.js';
 import { el, renderFavicon } from './dom-utils.js';
 
 export function attachDragPayload(node, payload) {
@@ -6,8 +9,14 @@ export function attachDragPayload(node, payload) {
     event.stopPropagation();
     event.dataTransfer?.setData('application/x-arcreborn', JSON.stringify(payload));
     node.classList.add('is-dragging');
+    if (payload?.kind === 'tab' || payload?.kind === 'pinned-node' || payload?.kind === 'favorite') {
+      document.body.classList.add(DOM_IDS.DRAGGING_TAB_CLASS);
+    }
   });
-  node.addEventListener('dragend', () => node.classList.remove('is-dragging'));
+  node.addEventListener('dragend', () => {
+    node.classList.remove('is-dragging');
+    document.body.classList.remove(DOM_IDS.DRAGGING_TAB_CLASS);
+  });
 }
 
 export function parseDragPayload(event) {
@@ -90,6 +99,7 @@ export function renderFavoritesSection(favoriteEntries, actions) {
         className: `arc-fav-tile${fav.isActive ? ' is-active' : ''}${fav.liveTab ? ' is-loaded' : ''}`,
         title: fav.title || fav.url,
         onClick: () => actions.onOpenFavorite(fav),
+        onContextMenu: (event) => showContextMenu(event, buildFavoriteMenu(fav, actions)),
         onDragOver: (event) => {
           event.preventDefault();
           event.stopPropagation();

@@ -33,6 +33,7 @@ import {
   parseTabWorkspaceId,
 } from './core/workspace-model.js';
 import { createSpaceActions } from './space-actions.js';
+import { createTabMenuActions } from './tab-menu-actions.js';
 import { showTextModal } from './ui/inline-modal.js';
 import { applySidebarWidth } from './ui/sidebar-resizer.js';
 
@@ -249,6 +250,7 @@ export function createActions({
       render();
     },
     ...createSpaceActions({ state, getPinnedTree, render, refreshTabs, openSpaceManager }),
+    ...createTabMenuActions({ state, getPinnedTree, setPinnedTree, render, refreshTabs, archiveTabs }),
   };
 
   return actions;

@@ -109,6 +109,42 @@ export async function moveTabToSpace(tabIds, targetSpaceId) {
   return results.some(Boolean);
 }
 
+export function duplicateTab(tabId) {
+  const tabsApi = getChrome()?.tabs;
+  if (!tabsApi?.duplicate || typeof tabId !== 'number') {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    tabsApi.duplicate(tabId, (tab) => {
+      const err = lastErrorMessage();
+      if (err) {
+        console.warn('[ArcReborn] tabs.duplicate failed:', err);
+        resolve(null);
+        return;
+      }
+      resolve(tab ?? null);
+    });
+  });
+}
+
+export function setTabMuted(tabId, muted) {
+  const tabsApi = getChrome()?.tabs;
+  if (!tabsApi?.update || typeof tabId !== 'number') {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    tabsApi.update(tabId, { muted: Boolean(muted) }, (tab) => {
+      const err = lastErrorMessage();
+      if (err) {
+        console.warn('[ArcReborn] setTabMuted failed:', err);
+        resolve(null);
+        return;
+      }
+      resolve(tab ?? null);
+    });
+  });
+}
+
 export async function applyTabExtDataUpdates(updates) {
   const tabsApi = getChrome()?.tabs;
   if (!tabsApi?.update || !Array.isArray(updates) || updates.length === 0) {

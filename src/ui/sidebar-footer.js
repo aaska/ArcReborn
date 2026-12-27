@@ -3,6 +3,9 @@ import {
   DOM_IDS,
   SPACE_COLOR_PRESETS,
 } from '../constants.js';
+import { countSnapshotStats } from '../core/layout-snapshot.js';
+import { buildSpaceMenu } from './context-menu-builders.js';
+import { showContextMenu } from './context-menu.js';
 import { el, renderFavicon, renderWorkspaceIcon } from './dom-utils.js';
 import { parseDragPayload } from './sidebar-favorites.js';
 import { renderSpaceManager } from './space-manager.js';
@@ -19,6 +22,7 @@ export function renderArchiveDrawer({
   currentThemeId,
   workspaces,
   activeSpaceId,
+  spaceSnapshots = [],
   importStatus,
   autoFocusCreate,
   actions,
@@ -87,8 +91,48 @@ export function renderArchiveDrawer({
     },
   });
 
+  const layoutsList = el('div', { className: 'arc-archive-list' });
+  for (const snap of spaceSnapshots.slice(0, 10)) {
+    const stats = countSnapshotStats(snap);
+    layoutsList.appendChild(
+      el('div', { className: 'arc-layout-row' }, [
+        el(
+          'button',
+          {
+            type: 'button',
+            className: 'arc-archive-row',
+            title: `${stats.pins} pins, ${stats.openTabs} open tabs`,
+            onClick: () => actions.onRestoreSpaceLayout?.(snap.id),
+          },
+          [
+            el('span', { className: 'arc-item-title' }, [`${snap.spaceIcon || '✦'} ${snap.name}`]),
+            el('span', { className: 'arc-restore-label' }, ['Restore']),
+          ]
+        ),
+        el(
+          'button',
+          {
+            type: 'button',
+            className: 'arc-icon-btn',
+            title: 'Delete layout snapshot',
+            onClick: () => actions.onDeleteSpaceLayout?.(snap.id),
+          },
+          ['×']
+        ),
+      ])
+    );
+  }
+
   return el('div', { id: DOM_IDS.ARCHIVE_DRAWER, className: 'arc-archive-drawer' }, [
     renderSpaceManager(workspaces, activeSpaceId, actions, autoFocusCreate),
+    el('div', { className: 'arc-drawer-section' }, [
+      el('div', { className: 'arc-drawer-title' }, ['Space Layouts']),
+      el('div', { className: 'arc-layout-actions' }, [
+        el('button', { type: 'button', className: 'arc-import-btn', onClick: () => actions.onSaveSpaceLayout?.(activeSpaceId) }, ['Save Layout']),
+        el('button', { type: 'button', className: 'arc-import-btn', onClick: () => actions.onExportSpaceLayout?.(activeSpaceId) }, ['Export JSON']),
+      ]),
+      layoutsList,
+    ]),
     el('div', { className: 'arc-drawer-section' }, [
       el('div', { className: 'arc-drawer-title' }, ['Import Spaces (Dia / Arc)']),
       importInput,
@@ -133,8 +177,9 @@ export function renderSpacesBar(workspaces, activeSpaceId, actions) {
       {
         type: 'button',
         className: `arc-space-btn${ws.id === activeSpaceId ? ' is-active' : ''}`,
-        title: `Switch to ${ws.name} (drop tabs here to move)`,
+        title: `Switch to ${ws.name} (right-click for options, drop tabs to move)`,
         onClick: () => actions.onSwitchSpace(ws.id),
+        onContextMenu: (event) => showContextMenu(event, buildSpaceMenu(ws, actions)),
         onDragOver: (event) => {
           event.preventDefault();
           event.stopPropagation();

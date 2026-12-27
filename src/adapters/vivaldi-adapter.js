@@ -15,9 +15,11 @@ export {
 
 export {
   applyTabExtDataUpdates,
+  duplicateTab,
   moveTabToIndex,
   moveTabToSpace,
   notifyActiveWorkspace,
+  setTabMuted,
 } from './tab-ops-adapter.js';
 
 function getChrome() {

@@ -45,6 +45,7 @@ import { debounce } from './ui/dom-utils.js';
 import { applySidebarWidth } from './ui/sidebar-resizer.js';
 import { createSidebarView } from './ui/sidebar-view.js';
 import { applySpaceTheme } from './ui/theme-manager.js';
+import { createWebviewDropOverlay } from './ui/webview-drop-overlay.js';
 
 async function createController() {
   const [windowId, stored, rawWorkspaces] = await Promise.all([
@@ -91,6 +92,7 @@ async function createController() {
       archive: state.archive,
       settings: state.settings,
       themeId: theme.id,
+      spaceSnapshots: state.spaceSnapshots,
       importStatus: state.importStatus || '',
     });
     return classified;
@@ -232,6 +234,12 @@ async function bootstrap() {
   document.body.appendChild(controller.sidebar.expandHandle);
   document.body.appendChild(controller.sidebar.restoreModBtn);
   document.body.appendChild(controller.commandBar.element);
+  const webviewContainer = document.getElementById('webview-container');
+  if (webviewContainer) {
+    webviewContainer.appendChild(
+      createWebviewDropOverlay({ onDropSplit: controller.actions.onOpenAsSplit })
+    );
+  }
   document.addEventListener('keydown', controller.handleShortcut, true);
 
   subscribeTabCreated(controller.handleTabCreated);

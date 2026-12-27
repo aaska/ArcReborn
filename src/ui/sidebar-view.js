@@ -109,10 +109,15 @@ export function createSidebarView(actions) {
     const prevScrollTop = prevScrollEl ? prevScrollEl.scrollTop : 0;
 
     const activeSpace = vm.workspaces.find((ws) => ws.id === vm.activeSpaceId);
+    const menuCtx = {
+      workspaces: vm.workspaces,
+      activeSpaceId: vm.activeSpaceId,
+      pinnedTree: vm.pinnedTreeWithState,
+    };
     const scrollArea = el('div', { className: 'arc-scroll-area' }, [
       renderFavoritesSection(vm.favoriteEntries, actions),
-      renderPinnedSection(activeSpace?.name || 'Pinned', vm.pinnedTreeWithState, actions),
-      renderTodaySection(vm.todayTabs, actions),
+      renderPinnedSection(activeSpace?.name || 'Pinned', vm.pinnedTreeWithState, actions, menuCtx),
+      renderTodaySection(vm.todayTabs, actions, menuCtx),
     ]);
 
     const children = [
@@ -125,6 +130,7 @@ export function createSidebarView(actions) {
             currentThemeId: vm.themeId,
             workspaces: vm.workspaces,
             activeSpaceId: vm.activeSpaceId,
+            spaceSnapshots: vm.spaceSnapshots,
             importStatus: vm.importStatus,
             autoFocusCreate: focusCreateSpace,
             actions,
