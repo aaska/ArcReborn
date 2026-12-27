@@ -119,6 +119,48 @@ function sanitizeSvgNode(node) {
   }
 }
 
+export function renderFolderIcon(collapsed) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'arc-folder-icon');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('width', '16');
+  svg.setAttribute('height', '16');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.4');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+
+  if (collapsed) {
+    const body = document.createElementNS(ns, 'path');
+    body.setAttribute(
+      'd',
+      'M2 4.5C2 3.67 2.67 3 3.5 3h2.6c.45 0 .88.2 1.17.55l.66.8c.24.29.6.45.97.45H12.5c.83 0 1.5.67 1.5 1.5v5.2c0 .83-.67 1.5-1.5 1.5h-9c-.83 0-1.5-.67-1.5-1.5v-7Z'
+    );
+    body.setAttribute('fill', 'currentColor');
+    body.setAttribute('fill-opacity', '0.16');
+    svg.appendChild(body);
+  } else {
+    const back = document.createElementNS(ns, 'path');
+    back.setAttribute(
+      'd',
+      'M2 11.5v-7C2 3.67 2.67 3 3.5 3h2.6c.45 0 .88.2 1.17.55l.66.8c.24.29.6.45.97.45H12c.83 0 1.5.67 1.5 1.5V7'
+    );
+    const flap = document.createElementNS(ns, 'path');
+    flap.setAttribute(
+      'd',
+      'M2.1 11.7l1.15-4.1c.13-.47.56-.8 1.05-.8h9.5c.65 0 1.12.62.94 1.25l-1.05 3.7c-.2.74-.87 1.25-1.64 1.25H3.15c-.68 0-1.2-.65-1.05-1.3Z'
+    );
+    flap.setAttribute('fill', 'currentColor');
+    flap.setAttribute('fill-opacity', '0.22');
+    svg.appendChild(back);
+    svg.appendChild(flap);
+  }
+  return svg;
+}
+
 export function renderWorkspaceIcon(ws) {
   if (ws?.iconType === 'svg' && ws.svgMarkup && typeof DOMParser !== 'undefined') {
     try {

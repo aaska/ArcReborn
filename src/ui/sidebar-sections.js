@@ -1,3 +1,4 @@
+import { flattenPinnedItems } from '../core/sidebar-model.js';
 import { buildSpaceTileState, parseTabTiling } from '../core/tiling-model.js';
 import {
   buildFolderMenu,
@@ -5,7 +6,7 @@ import {
   buildTodayTabMenu,
 } from './context-menu-builders.js';
 import { showContextMenu } from './context-menu.js';
-import { el, renderFavicon } from './dom-utils.js';
+import { el, renderFavicon, renderFolderIcon } from './dom-utils.js';
 import {
   applyDropClass,
   attachDragPayload,
@@ -168,17 +169,24 @@ function renderPinnedItemNode(item, depth, menuCtx, tileState, renderedTileIds, 
 
 function renderPinnedFolderNode(folder, depth, menuCtx, tileState, renderedTileIds, actions) {
   const wrapper = el('div', { className: 'arc-folder-wrapper' });
+  const tabCount = flattenPinnedItems(folder.children).length;
+  const countLabel = `${tabCount} ${tabCount === 1 ? 'tab' : 'tabs'}`;
   const header = el(
     'div',
     {
       className: 'arc-item-row arc-folder-row',
       style: `padding-left: ${8 + depth * 14}px`,
+      title: `${folder.title} (${countLabel})`,
       onClick: () => actions.onToggleFolder(folder.id),
       onContextMenu: (event) => showContextMenu(event, buildFolderMenu(folder, menuCtx, actions)),
     },
     [
-      el('span', { className: 'arc-folder-chevron' }, [folder.collapsed ? '▸' : '▾']),
+      el('span', { className: 'arc-folder-chevron', 'aria-hidden': 'true' }, [folder.collapsed ? '▸' : '▾']),
+      renderFolderIcon(folder.collapsed),
       el('span', { className: 'arc-item-title' }, [folder.title]),
+      folder.collapsed && tabCount > 0
+        ? el('span', { className: 'arc-folder-count', title: `${tabCount} saved ${tabCount === 1 ? 'tab' : 'tabs'}` }, [String(tabCount)])
+        : null,
       el('div', { className: 'arc-row-actions' }, [
         el(
           'button',

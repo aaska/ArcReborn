@@ -111,3 +111,17 @@ test('reconcileBindings with pinnedBySpace preserves bindings across Spaces and 
   assert.equal(bindings[workPin.id], 101);
   assert.equal(bindings[lifePin.id], 102);
 });
+
+test('flattenPinnedItems counts saved tabs recursively for collapsed folder badges', () => {
+  const emptyFolder = createFolderNode('Empty');
+  const outer = createFolderNode('Projects');
+  const inner = createFolderNode('Docs');
+  let tree = insertNode([], null, outer);
+  tree = insertNode(tree, outer.id, inner);
+  tree = insertNode(tree, outer.id, createPinnedItemNode('Repo', 'https://github.com'));
+  tree = insertNode(tree, inner.id, createPinnedItemNode('Spec', 'https://example.com/spec'));
+  tree = insertNode(tree, inner.id, createPinnedItemNode('Guide', 'https://example.com/guide'));
+
+  assert.equal(flattenPinnedItems(emptyFolder.children).length, 0);
+  assert.equal(flattenPinnedItems(tree[0].children).length, 3);
+});

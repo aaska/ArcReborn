@@ -455,8 +455,49 @@ body.arcreborn-installed:not(.arcreborn-active) .arc-restore-mod-btn {
 
 .arc-folder-chevron {
   width: 12px;
-  opacity: 0.7;
-  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  opacity: 0.72;
+  font-size: 13px;
+  margin-right: -3px;
+}
+
+.arc-folder-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.arc-folder-row:hover .arc-folder-icon,
+.arc-folder-row:hover .arc-folder-chevron {
+  opacity: 1;
+}
+
+.arc-folder-row .arc-item-title {
+  font-weight: 500;
+}
+
+.arc-folder-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--arc-sidebar-fg);
+  font-size: 10.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  opacity: 0.78;
+}
+
+.arc-folder-row:hover .arc-folder-count {
+  display: none;
 }
 
 .arc-divider-row {

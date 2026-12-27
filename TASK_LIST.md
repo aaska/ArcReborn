@@ -27,6 +27,7 @@
 - [x] Fix active extensions discovery & execution using Vivaldi's native `vivaldi.extensionActionUtils` + `<webview>` extension popup (`src/core/extension-model.js`, `src/ui/extension-popup.js`) and allow up to 5 Favorites per row
 - [x] Fix extension popup closing when clicking inside its `<webview>` (ignore focus moves into the popup webview and toggle cleanly on icon click)
 - [x] Add Arc-style Back (`←`), Forward (`→`), and Reload (`↻`, Shift+Click for hard reload) navigation buttons to the sidebar header
+- [x] Add crisp closed/open SVG folder icons, larger folder chevron, and saved-tab count badge on collapsed folders
 - [x] Create project scaffold (`.gitignore`, `package.json`, `TASK_LIST.md`)
 - [x] Initialize git repository and feature branch (`feature/v1-core-arc-sidebar`)
 - [x] Write constants and pure core modules (`src/constants.js`, `src/core/*`)
