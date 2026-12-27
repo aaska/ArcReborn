@@ -1,30 +1,28 @@
 import {
   ARCHIVE_TIMEOUT_OPTIONS,
-  DEFAULT_SPACE_ID,
   DOM_IDS,
   SPACE_COLOR_PRESETS,
 } from '../constants.js';
 import { el, renderFavicon, renderWorkspaceIcon } from './dom-utils.js';
 import { parseDragPayload } from './sidebar-favorites.js';
+import { renderSpaceManager } from './space-manager.js';
 
 function formatTimeoutLabel(hours) {
-  if (hours === 0) {
-    return 'Off';
-  }
-  if (hours < 24) {
-    return `${hours}h`;
-  }
+  if (hours === 0) return 'Off';
+  if (hours < 24) return `${hours}h`;
   return `${Math.round(hours / 24)}d`;
 }
 
-export function renderArchiveDrawer(
+export function renderArchiveDrawer({
   archive,
   settings,
   currentThemeId,
+  workspaces,
   activeSpaceId,
   importStatus,
-  actions
-) {
+  autoFocusCreate,
+  actions,
+}) {
   const timeoutRow = el('div', { className: 'arc-timeout-group' });
   for (const hours of ARCHIVE_TIMEOUT_OPTIONS) {
     timeoutRow.appendChild(
@@ -83,17 +81,14 @@ export function renderArchiveDrawer(
     hidden: true,
     onChange: async (event) => {
       const file = event.target?.files?.[0];
-      if (!file) {
-        return;
-      }
-      const text = await file.text();
-      await actions.onImportSpaces?.(text);
+      if (!file) return;
+      await actions.onImportSpaces?.(await file.text());
       event.target.value = '';
     },
   });
 
-  const isCustomSpace = activeSpaceId && activeSpaceId !== DEFAULT_SPACE_ID;
   return el('div', { id: DOM_IDS.ARCHIVE_DRAWER, className: 'arc-archive-drawer' }, [
+    renderSpaceManager(workspaces, activeSpaceId, actions, autoFocusCreate),
     el('div', { className: 'arc-drawer-section' }, [
       el('div', { className: 'arc-drawer-title' }, ['Import Spaces (Dia / Arc)']),
       importInput,
@@ -106,26 +101,10 @@ export function renderArchiveDrawer(
         },
         ['Import Dia / Arc JSON']
       ),
-      importStatus
-        ? el('div', { className: 'arc-import-status' }, [importStatus])
-        : null,
+      importStatus ? el('div', { className: 'arc-import-status' }, [importStatus]) : null,
     ]),
     el('div', { className: 'arc-drawer-section' }, [
-      el('div', { className: 'arc-archive-header' }, [
-        el('div', { className: 'arc-drawer-title' }, ['Space Color']),
-        isCustomSpace
-          ? el(
-              'button',
-              {
-                type: 'button',
-                className: 'arc-text-btn',
-                title: 'Delete current Space',
-                onClick: () => actions.onDeleteSpace(activeSpaceId),
-              },
-              ['Delete Space']
-            )
-          : null,
-      ]),
+      el('div', { className: 'arc-drawer-title' }, ['Space Color']),
       swatchRow,
     ]),
     el('div', { className: 'arc-drawer-section' }, [
@@ -137,11 +116,7 @@ export function renderArchiveDrawer(
       archive.length > 0
         ? el(
             'button',
-            {
-              type: 'button',
-              className: 'arc-text-btn',
-              onClick: () => actions.onClearArchive(),
-            },
+            { type: 'button', className: 'arc-text-btn', onClick: () => actions.onClearArchive() },
             ['Clear All']
           )
         : null,
@@ -188,8 +163,8 @@ export function renderSpacesBar(workspaces, activeSpaceId, actions) {
       {
         type: 'button',
         className: 'arc-space-btn arc-space-add',
-        title: 'Create New Space',
-        onClick: () => actions.onCreateSpace(),
+        title: 'Manage / Create Spaces',
+        onClick: () => actions.onOpenSpaceManager?.(),
       },
       ['+']
     )

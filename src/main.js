@@ -1,18 +1,17 @@
 import {
   ARCHIVE_CHECK_INTERVAL_MS,
-  BOOTSTRAP_TIMEOUT_MS,
-  DEFAULT_SETTINGS,
-  DEFAULT_SPACE_ID,
   DOM_IDS,
   REFRESH_DEBOUNCE_MS,
   STORAGE_KEYS,
 } from './constants.js';
 import { createActions } from './actions.js';
+import { buildInitialState, waitForElement } from './state-init.js';
 import {
   activateTab,
   closeTabs,
   createTabInSpace,
   getCurrentWindowId,
+  getWindowInfo,
   getWorkspaces,
   loadState,
   moveTabToSpace,
@@ -34,7 +33,6 @@ import {
   reconcileBindings,
 } from './core/sidebar-model.js';
 import {
-  clampSidebarWidth,
   isNewBlankTab,
   normalizeWorkspaces,
   parseTabWorkspaceId,
@@ -46,62 +44,6 @@ import { debounce } from './ui/dom-utils.js';
 import { applySidebarWidth } from './ui/sidebar-resizer.js';
 import { createSidebarView } from './ui/sidebar-view.js';
 import { applySpaceTheme } from './ui/theme-manager.js';
-
-function waitForElement(selector, timeoutMs = BOOTSTRAP_TIMEOUT_MS) {
-  const existing = document.querySelector(selector);
-  if (existing) {
-    return Promise.resolve(existing);
-  }
-  return new Promise((resolve) => {
-    const observer = new MutationObserver(() => {
-      const found = document.querySelector(selector);
-      if (found) {
-        clearTimeout(timer);
-        observer.disconnect();
-        resolve(found);
-      }
-    });
-    const timer = setTimeout(() => {
-      observer.disconnect();
-      resolve(null);
-    }, timeoutMs);
-    observer.observe(document.documentElement, { childList: true, subtree: true });
-  });
-}
-
-function isObjectRecord(value) {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-}
-
-function buildInitialState(windowId, stored, rawWorkspaces) {
-  const customSpaces = Array.isArray(stored[STORAGE_KEYS.CUSTOM_SPACES])
-    ? stored[STORAGE_KEYS.CUSTOM_SPACES]
-    : [];
-  const sidebarState = stored[STORAGE_KEYS.SIDEBAR_STATE];
-  return {
-    windowId,
-    tabs: [],
-    customSpaces,
-    workspaces: normalizeWorkspaces(rawWorkspaces, customSpaces),
-    activeSpaceId: DEFAULT_SPACE_ID,
-    favorites: Array.isArray(stored[STORAGE_KEYS.FAVORITES]) ? stored[STORAGE_KEYS.FAVORITES] : [],
-    pinnedBySpace: isObjectRecord(stored[STORAGE_KEYS.PINNED_BY_SPACE])
-      ? stored[STORAGE_KEYS.PINNED_BY_SPACE]
-      : {},
-    spaceThemes: isObjectRecord(stored[STORAGE_KEYS.SPACE_THEMES])
-      ? stored[STORAGE_KEYS.SPACE_THEMES]
-      : {},
-    archive: Array.isArray(stored[STORAGE_KEYS.ARCHIVE]) ? stored[STORAGE_KEYS.ARCHIVE] : [],
-    settings: {
-      ...DEFAULT_SETTINGS,
-      ...(isObjectRecord(stored[STORAGE_KEYS.SETTINGS]) ? stored[STORAGE_KEYS.SETTINGS] : {}),
-    },
-    collapsed: Boolean(sidebarState?.collapsed),
-    sidebarWidth: clampSidebarWidth(sidebarState?.width),
-    bindings: {},
-    activityMap: {},
-  };
-}
 
 async function createController() {
   const [windowId, stored, rawWorkspaces] = await Promise.all([
@@ -231,6 +173,10 @@ async function createController() {
     updateSettings,
     archiveTabs,
     openCommandBar: (initial = '') => commandBar.open(initial),
+    openSpaceManager: () => {
+      sidebar.openSpaceManager();
+      render();
+    },
   });
   const sidebar = createSidebarView(actions);
   commandBar = createCommandBar({
@@ -267,8 +213,15 @@ async function createController() {
 }
 
 async function bootstrap() {
+  const winInfo = await getWindowInfo();
+  if (winInfo?.type && winInfo.type !== 'normal') {
+    return;
+  }
   const containerEl = (await waitForElement('#main > .inner')) || (await waitForElement('#main'));
   if (!containerEl || document.getElementById(DOM_IDS.SIDEBAR)) {
+    return;
+  }
+  if (document.getElementById('browser')?.classList.contains('popup')) {
     return;
   }
   const controller = await createController();

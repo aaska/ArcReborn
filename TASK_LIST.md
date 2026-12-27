@@ -18,6 +18,7 @@
 - [x] Fix website favicons (`src/core/favicon-url.js`) with `liveTab.favIconUrl` → stored favicon → Google S2 → Vivaldi `chrome://favicon2` → `/favicon.ico` multi-fallback loading
 - [x] Fix Pinned/Favorite clicks opening duplicate tabs (bind newly created & pinned tabs immediately, double-click guard, multi-Space binding preservation, `pendingUrl` & `www.` normalization)
 - [x] Enable drag-and-drop reordering within a Space for Today tabs (`chrome.tabs.move`), Pinned items/folders (`before`/`after`/`inside`), and Favorites tiles
+- [x] Fix extension popup & fullscreen layering, add sidebar drag-to-tile split view (`vivExtData.tiling`), replace blocked `window.prompt()` with inline modal, and build full inline Workspace Manager (create/rename/delete/emoji picker)
 - [x] Create project scaffold (`.gitignore`, `package.json`, `TASK_LIST.md`)
 - [x] Initialize git repository and feature branch (`feature/v1-core-arc-sidebar`)
 - [x] Write constants and pure core modules (`src/constants.js`, `src/core/*`)

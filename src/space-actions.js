@@ -22,8 +22,15 @@ import {
   parseTabWorkspaceId,
 } from './core/workspace-model.js';
 
-export function createSpaceActions({ state, getPinnedTree, render, refreshTabs }) {
+export function createSpaceActions({
+  state,
+  getPinnedTree,
+  render,
+  refreshTabs,
+  openSpaceManager,
+}) {
   return {
+    onOpenSpaceManager: () => openSpaceManager?.(),
     onSwitchSpace: async (spaceId) => {
       state.activeSpaceId = spaceId;
       render();
@@ -31,9 +38,7 @@ export function createSpaceActions({ state, getPinnedTree, render, refreshTabs }
     },
     onMoveTabToSpace: async (tabId, targetSpaceId) => {
       const tab = state.tabs.find((item) => item.id === tabId);
-      if (!tab || !targetSpaceId || parseTabWorkspaceId(tab) === targetSpaceId) {
-        return;
-      }
+      if (!tab || !targetSpaceId || parseTabWorkspaceId(tab) === targetSpaceId) return;
       const sourceSpaceId = parseTabWorkspaceId(tab);
       const sibling = tab.active
         ? state.tabs.find((item) => item.id !== tabId && parseTabWorkspaceId(item) === sourceSpaceId)
@@ -49,40 +54,29 @@ export function createSpaceActions({ state, getPinnedTree, render, refreshTabs }
     },
     onMovePinnedToSpace: async (nodeId, targetSpaceId) => {
       const sourceSpaceId = state.activeSpaceId;
-      if (!nodeId || !targetSpaceId || targetSpaceId === sourceSpaceId) {
-        return;
-      }
+      if (!nodeId || !targetSpaceId || targetSpaceId === sourceSpaceId) return;
       const sourceTree = getPinnedTree(sourceSpaceId);
       const node = findNodeById(sourceTree, nodeId);
-      if (!node) {
-        return;
-      }
-      const targetTree = getPinnedTree(targetSpaceId);
+      if (!node) return;
       state.pinnedBySpace = {
         ...state.pinnedBySpace,
         [sourceSpaceId]: removeNodeById(sourceTree, nodeId),
-        [targetSpaceId]: insertNode(targetTree, null, node),
+        [targetSpaceId]: insertNode(getPinnedTree(targetSpaceId), null, node),
       };
       await saveState({ [STORAGE_KEYS.PINNED_BY_SPACE]: state.pinnedBySpace });
       const items = node.type === 'folder' ? flattenPinnedItems(node.children) : [node];
-      const liveIds = items
-        .map((item) => state.bindings[item.id])
-        .filter((id) => typeof id === 'number');
-      if (liveIds.length > 0) {
-        await moveTabToSpace(liveIds, targetSpaceId);
-      }
+      const liveIds = items.map((i) => state.bindings[i.id]).filter((id) => typeof id === 'number');
+      if (liveIds.length > 0) await moveTabToSpace(liveIds, targetSpaceId);
       await refreshTabs();
     },
-    onCreateSpace: async () => {
-      const rawName = globalThis.prompt?.('New Space name:', '');
-      const name = rawName?.trim();
-      if (!name) {
-        return;
-      }
+    onCreateSpace: async (rawName, rawIcon = '') => {
+      const name = String(rawName || '').trim();
+      if (!name) return;
+      const icon = String(rawIcon || '').trim() || name[0].toUpperCase();
       const newSpace = {
         id: String(Date.now()),
         name,
-        icon: name[0].toUpperCase(),
+        icon,
         iconType: 'text',
         svgMarkup: '',
         isDefault: false,
@@ -94,6 +88,16 @@ export function createSpaceActions({ state, getPinnedTree, render, refreshTabs }
       await saveWorkspacesList(state.workspaces);
       render();
       await switchWorkspace(state.windowId, newSpace.id, state.tabs, state.activityMap);
+    },
+    onRenameSpace: async (spaceId, rawName) => {
+      const name = String(rawName || '').trim();
+      if (!spaceId || spaceId === DEFAULT_SPACE_ID || !name) return;
+      const patch = (ws) => (ws.id === spaceId ? { ...ws, name } : ws);
+      state.customSpaces = state.customSpaces.map(patch);
+      state.workspaces = state.workspaces.map(patch);
+      await saveState({ [STORAGE_KEYS.CUSTOM_SPACES]: state.customSpaces });
+      await saveWorkspacesList(state.workspaces);
+      render();
     },
     onImportSpaces: async (rawText) => {
       try {
@@ -126,16 +130,21 @@ export function createSpaceActions({ state, getPinnedTree, render, refreshTabs }
       render();
     },
     onDeleteSpace: async (spaceId) => {
-      if (!spaceId || spaceId === DEFAULT_SPACE_ID) {
-        return;
+      if (!spaceId || spaceId === DEFAULT_SPACE_ID) return;
+      const orphans = state.tabs
+        .filter((tab) => parseTabWorkspaceId(tab) === spaceId)
+        .map((tab) => tab.id);
+      if (orphans.length > 0) {
+        await moveTabToSpace(orphans, DEFAULT_SPACE_ID);
       }
       state.customSpaces = state.customSpaces.filter((ws) => ws.id !== spaceId);
       state.workspaces = state.workspaces.filter((ws) => ws.id !== spaceId);
-      state.activeSpaceId = DEFAULT_SPACE_ID;
+      if (state.activeSpaceId === spaceId) {
+        state.activeSpaceId = DEFAULT_SPACE_ID;
+      }
       await saveState({ [STORAGE_KEYS.CUSTOM_SPACES]: state.customSpaces });
       await saveWorkspacesList(state.workspaces);
-      render();
-      await switchWorkspace(state.windowId, DEFAULT_SPACE_ID, state.tabs, state.activityMap);
+      await refreshTabs();
     },
   };
 }

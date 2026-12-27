@@ -8,6 +8,7 @@ import {
 } from './sidebar-favorites.js';
 
 export { renderFavoritesSection, parseDragPayload } from './sidebar-favorites.js';
+export { renderTodaySection } from './sidebar-today.js';
 
 function attachRowDrop(node, allowInside, onDropZone) {
   node.addEventListener('dragover', (event) => {
@@ -176,90 +177,6 @@ export function renderPinnedSection(spaceName, pinnedTree, actions) {
         ? renderPinnedFolderNode(node, 0, actions)
         : renderPinnedItemNode(node, 0, actions)
     );
-  }
-  return section;
-}
-
-export function renderTodaySection(todayTabs, actions) {
-  const section = el('div', { className: 'arc-today-section' });
-  section.appendChild(
-    el('div', { className: 'arc-divider-row' }, [
-      el('span', { className: 'arc-divider-line' }),
-      el('span', { className: 'arc-divider-label' }, ['Today']),
-      el('span', { className: 'arc-divider-line' }),
-      el(
-        'button',
-        {
-          type: 'button',
-          className: 'arc-clear-btn',
-          title: 'Clear Today tabs to Archive',
-          onClick: () => actions.onClearToday(),
-        },
-        ['Clear']
-      ),
-    ])
-  );
-
-  section.appendChild(
-    el(
-      'button',
-      {
-        type: 'button',
-        className: 'arc-new-tab-btn',
-        onClick: () => actions.onOpenCommandBar(''),
-      },
-      ['+ New Tab']
-    )
-  );
-
-  for (const tab of todayTabs) {
-    const row = el(
-      'div',
-      {
-        className: `arc-item-row arc-today-row${tab.active ? ' is-active' : ''}`,
-        title: tab.url || tab.title,
-        onClick: () => actions.onActivateTab(tab.id),
-      },
-      [
-        renderFavicon(tab),
-        el('span', { className: 'arc-item-title' }, [tab.title || tab.url || 'New Tab']),
-        el('div', { className: 'arc-row-actions' }, [
-          el(
-            'button',
-            {
-              type: 'button',
-              className: 'arc-icon-btn',
-              title: 'Pin tab to Space',
-              onClick: (event) => {
-                event.stopPropagation();
-                actions.onPinTab(tab.id);
-              },
-            },
-            ['⌖']
-          ),
-          el(
-            'button',
-            {
-              type: 'button',
-              className: 'arc-icon-btn',
-              title: 'Close tab',
-              onClick: (event) => {
-                event.stopPropagation();
-                actions.onCloseTab(tab.id);
-              },
-            },
-            ['×']
-          ),
-        ]),
-      ]
-    );
-    attachDragPayload(row, { kind: 'tab', tabId: tab.id });
-    attachRowDrop(row, false, (payload, zone) => {
-      if (payload?.kind === 'tab' && payload.tabId !== undefined) {
-        actions.onReorderTab?.(payload.tabId, tab.id, zone);
-      }
-    });
-    section.appendChild(row);
   }
   return section;
 }

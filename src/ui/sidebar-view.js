@@ -10,6 +10,7 @@ import { renderArchiveDrawer, renderSpacesBar } from './sidebar-footer.js';
 
 export function createSidebarView(actions) {
   let drawerOpen = false;
+  let focusCreateSpace = false;
   const sidebarEl = el('aside', {
     id: DOM_IDS.SIDEBAR,
     className: 'arc-sidebar',
@@ -118,18 +119,21 @@ export function createSidebarView(actions) {
       renderTopBar(vm.activeTab),
       scrollArea,
       drawerOpen
-        ? renderArchiveDrawer(
-            vm.archive,
-            vm.settings,
-            vm.themeId,
-            vm.activeSpaceId,
-            vm.importStatus,
-            actions
-          )
+        ? renderArchiveDrawer({
+            archive: vm.archive,
+            settings: vm.settings,
+            currentThemeId: vm.themeId,
+            workspaces: vm.workspaces,
+            activeSpaceId: vm.activeSpaceId,
+            importStatus: vm.importStatus,
+            autoFocusCreate: focusCreateSpace,
+            actions,
+          })
         : null,
       renderSpacesBar(vm.workspaces, vm.activeSpaceId, actions),
       resizeHandle
     );
+    focusCreateSpace = false;
     scrollArea.scrollTop = prevScrollTop;
   }
 
@@ -138,6 +142,10 @@ export function createSidebarView(actions) {
     expandHandle,
     restoreModBtn,
     render,
+    openSpaceManager: () => {
+      drawerOpen = true;
+      focusCreateSpace = true;
+    },
     setDrawerOpen: (next) => {
       drawerOpen = Boolean(next);
     },

@@ -1,6 +1,7 @@
 import { STORAGE_KEYS } from './constants.js';
 import {
   activateTab,
+  applyTabExtDataUpdates,
   closeTabs,
   createTabInSpace,
   moveTabToIndex,
@@ -23,10 +24,16 @@ import {
   toggleFolderCollapsed,
 } from './core/sidebar-model.js';
 import {
+  buildTileUpdates,
+  buildUntileUpdates,
+  parseTabTiling,
+} from './core/tiling-model.js';
+import {
   clampSidebarWidth,
   parseTabWorkspaceId,
 } from './core/workspace-model.js';
 import { createSpaceActions } from './space-actions.js';
+import { showTextModal } from './ui/inline-modal.js';
 import { applySidebarWidth } from './ui/sidebar-resizer.js';
 
 export function createActions({
@@ -39,6 +46,7 @@ export function createActions({
   updateSettings,
   archiveTabs,
   openCommandBar,
+  openSpaceManager,
 }) {
   const openingItems = new Set();
 
@@ -55,9 +63,7 @@ export function createActions({
       await activateTab(liveTab.id);
       return;
     }
-    if (openingItems.has(item.id)) {
-      return;
-    }
+    if (openingItems.has(item.id)) return;
     openingItems.add(item.id);
     try {
       const created = await createTabInSpace(state.windowId, item.url, spaceId);
@@ -113,13 +119,41 @@ export function createActions({
       await saveState({ [STORAGE_KEYS.FAVORITES]: state.favorites });
       render();
     },
+    onTileTabs: async (draggedTabId, targetTabId) => {
+      if (draggedTabId === targetTabId) return;
+      const dragged = state.tabs.find((item) => item.id === draggedTabId);
+      const target = state.tabs.find((item) => item.id === targetTabId);
+      if (!dragged || !target) return;
+      const existingTile = parseTabTiling(target);
+      const groupTabs = existingTile
+        ? state.tabs.filter((item) => parseTabTiling(item)?.id === existingTile.id)
+        : [target];
+      const nextTabs = groupTabs.some((t) => t.id === dragged.id)
+        ? groupTabs
+        : [...groupTabs, dragged];
+      await applyTabExtDataUpdates(buildTileUpdates(nextTabs, existingTile?.id));
+      await activateTab(target.id);
+      await refreshTabs();
+    },
+    onUntileTabs: async (tabIds) => {
+      const idSet = new Set(tabIds);
+      const targets = state.tabs.filter((item) => idSet.has(item.id));
+      await applyTabExtDataUpdates(buildUntileUpdates(targets));
+      await refreshTabs();
+    },
     onReorderTab: async (draggedTabId, targetTabId, position) => {
       const dragged = state.tabs.find((item) => item.id === draggedTabId);
       const target = state.tabs.find((item) => item.id === targetTabId);
       if (!dragged || !target) return;
+      const draggedTile = parseTabTiling(dragged);
+      const targetTile = parseTabTiling(target);
+      if (draggedTile && draggedTile.id !== targetTile?.id) {
+        const siblings = state.tabs.filter((t) => parseTabTiling(t)?.id === draggedTile.id);
+        const untileList = siblings.length <= 2 ? siblings : [dragged];
+        await applyTabExtDataUpdates(buildUntileUpdates(untileList));
+      }
       const nextIndex = computeChromeTabMoveIndex(dragged.index, target.index, position);
-      if (nextIndex === null) return;
-      await moveTabToIndex(draggedTabId, nextIndex);
+      if (nextIndex !== null) await moveTabToIndex(draggedTabId, nextIndex);
       await refreshTabs();
     },
     onReorderPinned: async (payload, targetId, position) => {
@@ -149,14 +183,24 @@ export function createActions({
       render();
     },
     onCreateFolder: async () => {
-      const name = globalThis.prompt?.('Folder name:', 'New Folder');
-      if (!name?.trim()) return;
+      const name = await showTextModal({
+        title: 'New Folder',
+        initialValue: '',
+        placeholder: 'Folder name',
+        confirmLabel: 'Create',
+      });
+      if (!name) return;
       await setPinnedTree(insertNode(getPinnedTree(), null, createFolderNode(name)));
       render();
     },
     onRenameFolder: async (folder) => {
-      const name = globalThis.prompt?.('Rename folder:', folder.title);
-      if (!name?.trim()) return;
+      const name = await showTextModal({
+        title: 'Rename Folder',
+        initialValue: folder.title,
+        placeholder: 'Folder name',
+        confirmLabel: 'Rename',
+      });
+      if (!name) return;
       await setPinnedTree(renameNode(getPinnedTree(), folder.id, name));
       render();
     },
@@ -169,19 +213,19 @@ export function createActions({
       render();
     },
     onDropIntoFolder: async (payload, folderId) => {
-      if (payload?.kind === 'tab') {
-        await actions.onPinTab(payload.tabId, folderId);
-      } else if (payload?.kind === 'pinned-node') {
+      if (payload?.kind === 'tab') await actions.onPinTab(payload.tabId, folderId);
+      else if (payload?.kind === 'pinned-node') {
         await setPinnedTree(moveNodeToFolder(getPinnedTree(), payload.nodeId, folderId));
         render();
       }
     },
     onClearToday: () => {
       const boundIds = new Set(Object.values(state.bindings));
-      const targets = state.tabs.filter(
-        (tab) => parseTabWorkspaceId(tab) === state.activeSpaceId && isArchivableTab(tab, boundIds)
+      archiveTabs(
+        state.tabs.filter(
+          (tab) => parseTabWorkspaceId(tab) === state.activeSpaceId && isArchivableTab(tab, boundIds)
+        )
       );
-      archiveTabs(targets);
     },
     onRestoreArchived: (entry) =>
       createTabInSpace(state.windowId, entry.url, entry.spaceId || state.activeSpaceId),
@@ -196,7 +240,7 @@ export function createActions({
       await saveState({ [STORAGE_KEYS.SPACE_THEMES]: state.spaceThemes });
       render();
     },
-    ...createSpaceActions({ state, getPinnedTree, render, refreshTabs }),
+    ...createSpaceActions({ state, getPinnedTree, render, refreshTabs, openSpaceManager }),
   };
 
   return actions;
