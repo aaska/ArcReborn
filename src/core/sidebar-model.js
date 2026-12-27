@@ -133,22 +133,13 @@ export function reconcileBindings(tabs, favorites, pinnedBySpaceOrTree, existing
 }
 
 function enrichTree(nodes, tabsById, bindings) {
-  if (!Array.isArray(nodes)) {
-    return [];
-  }
+  if (!Array.isArray(nodes)) return [];
   return nodes.map((node) => {
     if (node.type === 'folder') {
-      return {
-        ...node,
-        children: enrichTree(node.children, tabsById, bindings),
-      };
+      return { ...node, children: enrichTree(node.children, tabsById, bindings) };
     }
     const liveTab = tabsById.get(bindings[node.id]) ?? null;
-    return {
-      ...node,
-      liveTab,
-      isActive: Boolean(liveTab?.active),
-    };
+    return { ...node, liveTab, isActive: Boolean(liveTab?.active) };
   });
 }
 
@@ -178,115 +169,88 @@ export function classifySpaceTabs({
 
 export function insertNode(tree, parentFolderId, newNode) {
   const safeTree = Array.isArray(tree) ? tree : [];
-  if (!parentFolderId) {
-    return [...safeTree, newNode];
-  }
+  if (!parentFolderId) return [...safeTree, newNode];
   return safeTree.map((node) => {
-    if (node.type !== 'folder') {
-      return node;
-    }
+    if (node.type !== 'folder') return node;
     if (node.id === parentFolderId) {
-      return {
-        ...node,
-        collapsed: false,
-        children: [...(node.children || []), newNode],
-      };
+      return { ...node, collapsed: false, children: [...(node.children || []), newNode] };
     }
-    return {
-      ...node,
-      children: insertNode(node.children, parentFolderId, newNode),
-    };
+    return { ...node, children: insertNode(node.children, parentFolderId, newNode) };
   });
 }
 
 export function removeNodeById(tree, nodeId) {
-  if (!Array.isArray(tree)) {
-    return [];
-  }
+  if (!Array.isArray(tree)) return [];
   const result = [];
   for (const node of tree) {
-    if (node.id === nodeId) {
-      continue;
-    }
-    if (node.type === 'folder') {
-      result.push({
-        ...node,
-        children: removeNodeById(node.children, nodeId),
-      });
-    } else {
-      result.push(node);
-    }
+    if (node.id === nodeId) continue;
+    result.push(
+      node.type === 'folder' ? { ...node, children: removeNodeById(node.children, nodeId) } : node
+    );
   }
   return result;
 }
 
 export function findNodeById(tree, nodeId) {
-  if (!Array.isArray(tree)) {
-    return null;
-  }
+  if (!Array.isArray(tree)) return null;
   for (const node of tree) {
-    if (node.id === nodeId) {
-      return node;
-    }
+    if (node.id === nodeId) return node;
     if (node.type === 'folder') {
       const found = findNodeById(node.children, nodeId);
-      if (found) {
-        return found;
-      }
+      if (found) return found;
     }
   }
   return null;
 }
 
-export function toggleFolderCollapsed(tree, folderId) {
-  if (!Array.isArray(tree)) {
-    return [];
-  }
+function mapNodeById(tree, nodeId, updater) {
+  if (!Array.isArray(tree)) return [];
   return tree.map((node) => {
-    if (node.type !== 'folder') {
-      return node;
-    }
-    if (node.id === folderId) {
-      return { ...node, collapsed: !node.collapsed };
-    }
-    return { ...node, children: toggleFolderCollapsed(node.children, folderId) };
-  });
-}
-
-export function renameNode(tree, nodeId, newTitle) {
-  const cleanTitle = String(newTitle || '').trim();
-  if (!cleanTitle || !Array.isArray(tree)) {
-    return Array.isArray(tree) ? tree : [];
-  }
-  return tree.map((node) => {
-    if (node.id === nodeId) {
-      return { ...node, title: cleanTitle };
-    }
-    if (node.type === 'folder') {
-      return { ...node, children: renameNode(node.children, nodeId, cleanTitle) };
-    }
+    if (node.id === nodeId) return updater(node);
+    if (node.type === 'folder') return { ...node, children: mapNodeById(node.children, nodeId, updater) };
     return node;
   });
 }
 
-function isDescendant(folderNode, targetId) {
-  if (!folderNode || folderNode.type !== 'folder') {
-    return false;
+function getOrigin(url) {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return '';
   }
+}
+
+export function toggleFolderCollapsed(tree, folderId) {
+  return mapNodeById(tree, folderId, (node) =>
+    node.type === 'folder' ? { ...node, collapsed: !node.collapsed } : node
+  );
+}
+
+export function renameNode(tree, nodeId, newTitle) {
+  const cleanTitle = String(newTitle || '').trim();
+  if (!cleanTitle || !Array.isArray(tree)) return Array.isArray(tree) ? tree : [];
+  return mapNodeById(tree, nodeId, (node) => ({ ...node, title: cleanTitle }));
+}
+
+export function updateNodeUrl(tree, nodeId, newUrl) {
+  const cleanUrl = typeof newUrl === 'string' ? newUrl.trim() : '';
+  if (!cleanUrl || !Array.isArray(tree)) return Array.isArray(tree) ? tree : [];
+  return mapNodeById(tree, nodeId, (node) => {
+    if (node.type !== 'item') return node;
+    const sameOrigin = getOrigin(node.url) && getOrigin(node.url) === getOrigin(cleanUrl);
+    return { ...node, url: cleanUrl, favicon: sameOrigin ? node.favicon || '' : '' };
+  });
+}
+
+function isDescendant(folderNode, targetId) {
+  if (!folderNode || folderNode.type !== 'folder') return false;
   return Boolean(findNodeById(folderNode.children, targetId));
 }
 
 export function moveNodeToFolder(tree, nodeId, targetFolderId = null) {
-  if (!Array.isArray(tree) || nodeId === targetFolderId) {
-    return Array.isArray(tree) ? tree : [];
-  }
+  if (!Array.isArray(tree) || nodeId === targetFolderId) return Array.isArray(tree) ? tree : [];
   const target = findNodeById(tree, nodeId);
-  if (!target) {
-    return tree;
-  }
-  if (targetFolderId && isDescendant(target, targetFolderId)) {
-    return tree;
-  }
-  const pruned = removeNodeById(tree, nodeId);
-  return insertNode(pruned, targetFolderId, target);
+  if (!target) return tree;
+  if (targetFolderId && isDescendant(target, targetFolderId)) return tree;
+  return insertNode(removeNodeById(tree, nodeId), targetFolderId, target);
 }

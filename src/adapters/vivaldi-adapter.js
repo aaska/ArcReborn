@@ -23,6 +23,7 @@ export {
   notifyActiveWorkspace,
   reloadTab,
   setTabMuted,
+  updateTabUrl,
 } from './tab-ops-adapter.js';
 
 function getChrome() {

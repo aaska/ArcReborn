@@ -145,6 +145,24 @@ export function setTabMuted(tabId, muted) {
   });
 }
 
+export function updateTabUrl(tabId, url) {
+  const tabsApi = getChrome()?.tabs;
+  if (!tabsApi?.update || typeof tabId !== 'number' || typeof url !== 'string' || !url) {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    tabsApi.update(tabId, { url }, (tab) => {
+      const err = lastErrorMessage();
+      if (err) {
+        console.warn('[ArcReborn] tabs.update url failed:', err);
+        resolve(null);
+        return;
+      }
+      resolve(tab ?? null);
+    });
+  });
+}
+
 export function goBackTab(tabId) {
   const tabsApi = getChrome()?.tabs;
   if (!tabsApi?.goBack || typeof tabId !== 'number') {

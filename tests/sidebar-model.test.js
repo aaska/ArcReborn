@@ -11,6 +11,7 @@ import {
   reconcileBindings,
   removeNodeById,
   toggleFolderCollapsed,
+  updateNodeUrl,
 } from '../src/core/sidebar-model.js';
 
 test('normalizeUrl strips hash fragments, trailing slashes, and leading www.', () => {
@@ -124,4 +125,25 @@ test('flattenPinnedItems counts saved tabs recursively for collapsed folder badg
 
   assert.equal(flattenPinnedItems(emptyFolder.children).length, 0);
   assert.equal(flattenPinnedItems(tree[0].children).length, 3);
+});
+
+test('updateNodeUrl updates nested item URLs, handles favicons by origin, and ignores folders', () => {
+  const folder = createFolderNode('Work');
+  const item = createPinnedItemNode('Docs', 'https://example.com/v1', 'https://example.com/icon.png');
+  let tree = insertNode([], null, folder);
+  tree = insertNode(tree, folder.id, item);
+
+  const sameOrigin = updateNodeUrl(tree, item.id, 'https://example.com/v2');
+  assert.equal(sameOrigin[0].children[0].url, 'https://example.com/v2');
+  assert.equal(sameOrigin[0].children[0].favicon, 'https://example.com/icon.png');
+
+  const diffOrigin = updateNodeUrl(sameOrigin, item.id, 'https://other.org/home');
+  assert.equal(diffOrigin[0].children[0].url, 'https://other.org/home');
+  assert.equal(diffOrigin[0].children[0].favicon, '');
+
+  const ignoredFolder = updateNodeUrl(diffOrigin, folder.id, 'https://other.org');
+  assert.equal(ignoredFolder[0].url, undefined);
+
+  const ignoredEmpty = updateNodeUrl(diffOrigin, item.id, '   ');
+  assert.equal(ignoredEmpty[0].children[0].url, 'https://other.org/home');
 });

@@ -69,6 +69,7 @@ export function buildTodayTabMenu(tab, ctx, actions) {
     { label: 'Move to Folder', submenu: folderItems },
     { type: 'separator' },
     { label: 'Copy Link', disabled: !tab.url, onClick: () => actions.onCopyUrl?.(tab.url) },
+    { label: 'Edit URL...', onClick: () => actions.onEditTabUrl?.(tab) },
     { label: muted ? 'Unmute Site' : 'Mute Site', onClick: () => actions.onToggleMuteTab?.(tab.id) },
     { type: 'separator' },
     { label: 'Close', danger: true, onClick: () => actions.onCloseTab?.(tab.id) },
@@ -112,6 +113,7 @@ export function buildPinnedItemMenu(item, ctx, actions) {
     { type: 'separator' },
     { label: 'Copy Link', disabled: !item.url, onClick: () => actions.onCopyUrl?.(item.url) },
     { label: 'Rename...', onClick: () => actions.onRenamePinnedNode?.(item) },
+    { label: 'Edit URL...', onClick: () => actions.onEditPinnedUrl?.(item) },
     liveTab
       ? { label: muted ? 'Unmute Site' : 'Mute Site', onClick: () => actions.onToggleMuteTab?.(liveTab.id) }
       : null,
@@ -143,6 +145,7 @@ export function buildFavoriteMenu(fav, actions) {
       onClick: () => actions.onOpenAsSplit?.({ kind: 'favorite', itemId: fav.id }, 'right'),
     },
     { label: 'Copy Link', disabled: !fav.url, onClick: () => actions.onCopyUrl?.(fav.url) },
+    { label: 'Edit URL...', onClick: () => actions.onEditFavoriteUrl?.(fav) },
     liveTab ? { label: 'Unload Tab', onClick: () => actions.onRemoveOrUnloadFavorite?.(fav) } : null,
     { type: 'separator' },
     { label: 'Remove Favorite', danger: true, onClick: () => actions.onDeleteFavorite?.(fav.id) },

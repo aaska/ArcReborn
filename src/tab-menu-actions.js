@@ -6,14 +6,17 @@ import {
   duplicateTab,
   saveState,
   setTabMuted,
+  updateTabUrl,
 } from './adapters/vivaldi-adapter.js';
 import { isArchivableTab } from './core/archive-manager.js';
+import { parseEditableUrl } from './core/command-search.js';
 import {
   createFolderNode,
   createPinnedItemNode,
   findNodeById,
   insertNode,
   renameNode,
+  updateNodeUrl,
 } from './core/sidebar-model.js';
 import {
   buildTileUpdates,
@@ -55,6 +58,24 @@ export function createTabMenuActions({
       return created;
     }
     return null;
+  }
+
+  async function promptEditableUrl(initialUrl) {
+    const raw = await showTextModal({
+      title: 'Edit URL',
+      initialValue: initialUrl || '',
+      placeholder: 'https://...',
+      confirmLabel: 'Save',
+    });
+    return parseEditableUrl(raw);
+  }
+
+  function hasSameOrigin(a, b) {
+    try {
+      return new URL(a).origin === new URL(b).origin;
+    } catch {
+      return false;
+    }
   }
 
   return {
@@ -115,6 +136,44 @@ export function createTabMenuActions({
       });
       if (!name) return;
       await setPinnedTree(renameNode(getPinnedTree(), node.id, name));
+      render();
+    },
+    onEditTabUrl: async (tab) => {
+      if (typeof tab?.id !== 'number') return;
+      const nextUrl = await promptEditableUrl(tab.url);
+      if (!nextUrl || nextUrl === tab.url) return;
+      await updateTabUrl(tab.id, nextUrl);
+      await refreshTabs();
+    },
+    onEditPinnedUrl: async (item) => {
+      if (!item?.id) return;
+      const nextUrl = await promptEditableUrl(item.url);
+      if (!nextUrl || nextUrl === item.url) return;
+      await setPinnedTree(updateNodeUrl(getPinnedTree(), item.id, nextUrl));
+      const liveTabId = item.liveTab?.id ?? state.bindings[item.id];
+      if (typeof liveTabId === 'number') {
+        await updateTabUrl(liveTabId, nextUrl);
+        await refreshTabs();
+        return;
+      }
+      render();
+    },
+    onEditFavoriteUrl: async (fav) => {
+      if (!fav?.id) return;
+      const nextUrl = await promptEditableUrl(fav.url);
+      if (!nextUrl || nextUrl === fav.url) return;
+      state.favorites = state.favorites.map((entry) => {
+        if (entry.id !== fav.id) return entry;
+        const keepIcon = hasSameOrigin(entry.url, nextUrl);
+        return { ...entry, url: nextUrl, favicon: keepIcon ? entry.favicon || '' : '' };
+      });
+      await saveState({ [STORAGE_KEYS.FAVORITES]: state.favorites });
+      const liveTabId = fav.liveTab?.id ?? state.bindings[fav.id];
+      if (typeof liveTabId === 'number') {
+        await updateTabUrl(liveTabId, nextUrl);
+        await refreshTabs();
+        return;
+      }
       render();
     },
     onCreateSubfolder: async (parentFolderId) => {

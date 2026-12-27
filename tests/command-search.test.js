@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   isLikelyUrl,
+  parseEditableUrl,
   rankCommandResults,
   toNavigableUrl,
 } from '../src/core/command-search.js';
@@ -56,4 +57,19 @@ test('rankCommandResults returns open tabs and workspaces on empty query', () =>
   assert.equal(results.length, 2);
   assert.equal(results[0].kind, 'open-tab');
   assert.equal(results[1].kind, 'workspace');
+});
+
+test('parseEditableUrl normalizes valid URLs and rejects unsafe or invalid input', () => {
+  assert.equal(parseEditableUrl('https://github.com/openai'), 'https://github.com/openai');
+  assert.equal(parseEditableUrl('example.com/docs'), 'https://example.com/docs');
+  assert.equal(parseEditableUrl('localhost:3000'), 'http://localhost:3000');
+  assert.equal(parseEditableUrl('vivaldi://settings'), 'vivaldi://settings');
+  assert.equal(parseEditableUrl('about:blank'), 'about:blank');
+
+  assert.equal(parseEditableUrl(''), '');
+  assert.equal(parseEditableUrl('not a url'), '');
+  assert.equal(parseEditableUrl('javascript:alert(1)'), '');
+  assert.equal(parseEditableUrl('javascript://comment'), '');
+  assert.equal(parseEditableUrl('data:text/html,<script>alert(1)</script>'), '');
+  assert.equal(parseEditableUrl('vbscript:msgbox(1)'), '');
 });

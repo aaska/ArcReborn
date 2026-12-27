@@ -1,9 +1,22 @@
 import { DEFAULT_SEARCH_ENGINE_TEMPLATE } from '../constants.js';
 
 const SCHEME_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//;
+const UNSAFE_SCHEME_RE = /^(javascript|data|vbscript):/i;
+const ABOUT_URL_RE = /^about:[a-z0-9._/-]+$/i;
 const LOCALHOST_RE = /^localhost(:\d+)?(\/.*)?$/i;
 const IPV4_RE = /^\d{1,3}(\.\d{1,3}){3}(:\d+)?(\/.*)?$/;
 const DOMAIN_RE = /^([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(:\d+)?(\/.*)?$/;
+
+export function parseEditableUrl(rawUrl) {
+  const trimmed = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+  if (!trimmed || /\s/.test(trimmed) || UNSAFE_SCHEME_RE.test(trimmed)) {
+    return '';
+  }
+  if (ABOUT_URL_RE.test(trimmed)) {
+    return trimmed;
+  }
+  return isLikelyUrl(trimmed) ? toNavigableUrl(trimmed) : '';
+}
 
 export function isLikelyUrl(rawQuery) {
   if (typeof rawQuery !== 'string') {
