@@ -104,6 +104,10 @@ export function createActions({
       createTabInSpace(state.windowId, url, state.activeSpaceId);
     },
     onOpenExtensionsPage: () => createTabInSpace(state.windowId, 'vivaldi://extensions', state.activeSpaceId),
+    onReloadUi: (softRestart = false) => {
+      if (softRestart) createTabInSpace(state.windowId, 'vivaldi://restart', state.activeSpaceId);
+      else globalThis.window?.location?.reload?.();
+    },
     getSidebarWidth: () => state.sidebarWidth,
     onOpenCommandBar: (initial = '') => openCommandBar(initial),
     onCopyUrl: (url) => navigator.clipboard?.writeText(url).catch(() => {}),

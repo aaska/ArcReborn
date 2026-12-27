@@ -160,6 +160,19 @@ export function renderArchiveDrawer({
       el('button', { type: 'button', className: 'arc-text-btn', onClick: () => actions.onOpenExtensionsPage?.() }, ['Manage']),
     ]),
     el('div', { className: 'arc-drawer-section arc-archive-header' }, [
+      el('span', { className: 'arc-drawer-title' }, ['ArcReborn UI']),
+      el(
+        'button',
+        {
+          type: 'button',
+          className: 'arc-text-btn',
+          title: 'Reload Vivaldi UI in place (Shift+Click for full soft restart)',
+          onClick: (event) => actions.onReloadUi?.(Boolean(event.shiftKey)),
+        },
+        ['↻ Reload UI']
+      ),
+    ]),
+    el('div', { className: 'arc-drawer-section arc-archive-header' }, [
       el('span', { className: 'arc-drawer-title' }, [`Archived Tabs (${archive.length})`]),
       archive.length > 0
         ? el(
