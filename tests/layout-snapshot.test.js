@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import {
   captureSpaceLayout,
   countSnapshotStats,
+  exportAllSpacesBundle,
   exportSpaceBundle,
 } from '../src/core/layout-snapshot.js';
-import { parseImportPayload } from '../src/core/import-parser.js';
+import { mergeImportIntoState, parseImportPayload } from '../src/core/import-parser.js';
 
 test('captureSpaceLayout deep-clones pinnedTree and captures Today tabs with tiling', () => {
   const pinnedTree = [
@@ -62,4 +63,38 @@ test('exportSpaceBundle produces valid version 1 ArcReborn bundle', () => {
   assert.equal(parsed.spaces.length, 1);
   assert.equal(parsed.spaces[0].name, 'Work');
   assert.equal(parsed.favorites.length, 1);
+});
+
+test('exportAllSpacesBundle exports all Spaces and round-trips through import merger', () => {
+  const workspaces = [
+    { id: 'default', name: 'Default', icon: '✦', isDefault: true },
+    { id: '1', name: 'Work', icon: '💼', isDefault: false },
+    { id: '2', name: 'Travel', icon: '🚂', isDefault: false },
+  ];
+  const pinnedBySpace = {
+    default: [{ id: 'd1', type: 'item', title: 'Home', url: 'https://home.example' }],
+    1: [{ id: 'w1', type: 'item', title: 'GitHub', url: 'https://github.com' }],
+    2: [],
+  };
+  const bundle = exportAllSpacesBundle({
+    workspaces,
+    pinnedBySpace,
+    favorites: [{ title: 'Mail', url: 'https://mail.google.com' }],
+    spaceThemes: { 1: 'ocean', 2: 'forest' },
+  });
+  assert.equal(bundle.spaces.length, 3);
+  assert.equal(bundle.spaces[1].themeId, 'ocean');
+  const parsed = parseImportPayload(JSON.stringify(bundle));
+  const merged = mergeImportIntoState({
+    bundle: parsed,
+    existingWorkspaces: [{ id: 'default', name: 'Default', icon: '✦', isDefault: true }],
+    existingCustomSpaces: [],
+    existingFavorites: [],
+    existingPinnedBySpace: {},
+    existingSpaceThemes: {},
+    nowMs: 1700000000000,
+  });
+  assert.equal(merged.summary.spacesAdded, 2);
+  assert.equal(merged.summary.favoritesAdded, 1);
+  assert.equal(merged.summary.itemsAdded, 2);
 });

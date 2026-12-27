@@ -129,7 +129,7 @@ export function renderArchiveDrawer({
       el('div', { className: 'arc-drawer-title' }, ['Space Layouts']),
       el('div', { className: 'arc-layout-actions' }, [
         el('button', { type: 'button', className: 'arc-import-btn', onClick: () => actions.onSaveSpaceLayout?.(activeSpaceId) }, ['Save Layout']),
-        el('button', { type: 'button', className: 'arc-import-btn', onClick: () => actions.onExportSpaceLayout?.(activeSpaceId) }, ['Export JSON']),
+        el('button', { type: 'button', className: 'arc-import-btn', onClick: () => actions.onExportAllSpaces?.() }, ['Export All JSON']),
       ]),
       layoutsList,
     ]),
@@ -154,6 +154,10 @@ export function renderArchiveDrawer({
     el('div', { className: 'arc-drawer-section' }, [
       el('div', { className: 'arc-drawer-title' }, ['Auto-Archive After']),
       timeoutRow,
+    ]),
+    el('div', { className: 'arc-drawer-section arc-archive-header' }, [
+      el('span', { className: 'arc-drawer-title' }, ['Extensions']),
+      el('button', { type: 'button', className: 'arc-text-btn', onClick: () => actions.onOpenExtensionsPage?.() }, ['Manage']),
     ]),
     el('div', { className: 'arc-drawer-section arc-archive-header' }, [
       el('span', { className: 'arc-drawer-title' }, [`Archived Tabs (${archive.length})`]),

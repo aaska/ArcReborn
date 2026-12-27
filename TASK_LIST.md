@@ -22,6 +22,7 @@
 - [x] Fix literal `null` text node above Spaces bar, make drag-to-tile unmistakable (`⊞ Tile` zone + 1-click `⊞` button + `tiling: null` untile), and add Space icon editor & `↑`/`↓` position reordering (`STORAGE_KEYS.SPACE_META`)
 - [x] Add Arc/Dia right-click context menus (`src/ui/context-menu*.js`, `src/tab-menu-actions.js`), browser-window `⊞ Split Left / Right` drop overlay, and Save/Restore/Export Space Layouts (`src/core/layout-snapshot.js`)
 - [x] Display all tiled tabs side-by-side in the sidebar (including Pinned+Today and Pinned+Pinned), fix Export JSON via `showSaveFilePicker` / `chrome.downloads` / clipboard fallback, and add `🧩` Extensions panel (`src/adapters/extensions-adapter.js`, `src/ui/extensions-panel.js`)
+- [x] Upgrade Export JSON to export **all Spaces** (`exportAllSpacesBundle`) and replace Extensions management panel with a compact inline Active Extensions action strip right below the URL pill (with `Manage` in `◫` drawer)
 - [x] Create project scaffold (`.gitignore`, `package.json`, `TASK_LIST.md`)
 - [x] Initialize git repository and feature branch (`feature/v1-core-arc-sidebar`)
 - [x] Write constants and pure core modules (`src/constants.js`, `src/core/*`)

@@ -1,4 +1,8 @@
+import { buildExtensionMenu } from './context-menu-builders.js';
+import { showContextMenu } from './context-menu.js';
 import { el } from './dom-utils.js';
+
+const MAX_INLINE_EXTENSIONS = 7;
 
 function renderExtensionIcon(ext) {
   if (ext?.iconUrl) {
@@ -16,76 +20,53 @@ function renderExtensionIcon(ext) {
   return el('span', { className: 'arc-favicon-fallback' }, ['🧩']);
 }
 
-export function renderExtensionsPanel(extensions, actions) {
+export function renderExtensionsStrip(extensions, expanded, actions) {
   const safeList = Array.isArray(extensions) ? extensions : [];
-  const enabledCount = safeList.filter((ext) => ext.enabled).length;
-
-  const listEl = el('div', { className: 'arc-ext-list' });
   if (safeList.length === 0) {
-    listEl.appendChild(
-      el('div', { className: 'arc-archive-empty' }, ['No extensions found.'])
-    );
-  } else {
-    for (const ext of safeList) {
-      listEl.appendChild(
-        el(
-          'div',
-          { className: `arc-ext-row${ext.enabled ? '' : ' is-disabled'}` },
-          [
-            el(
-              'button',
-              {
-                type: 'button',
-                className: 'arc-ext-trigger',
-                title: ext.hasToolbarButton ? `Open ${ext.name}` : `Open ${ext.name} settings`,
-                onClick: () => actions.onTriggerExtension?.(ext),
-              },
-              [
-                renderExtensionIcon(ext),
-                el('span', { className: 'arc-item-title' }, [ext.name]),
-              ]
-            ),
-            ext.optionsUrl
-              ? el(
-                  'button',
-                  {
-                    type: 'button',
-                    className: 'arc-icon-btn',
-                    title: `${ext.name} options`,
-                    onClick: () => actions.onOpenExtensionOptions?.(ext),
-                  },
-                  ['⚙']
-                )
-              : null,
-            el(
-              'button',
-              {
-                type: 'button',
-                className: `arc-pill-btn arc-ext-toggle${ext.enabled ? ' is-active' : ''}`,
-                title: ext.enabled ? `Disable ${ext.name}` : `Enable ${ext.name}`,
-                onClick: () => actions.onToggleExtension?.(ext.id, !ext.enabled),
-              },
-              [ext.enabled ? 'On' : 'Off']
-            ),
-          ]
-        )
-      );
-    }
+    return null;
   }
 
-  return el('div', { className: 'arc-archive-drawer arc-ext-panel' }, [
-    el('div', { className: 'arc-drawer-section arc-archive-header' }, [
-      el('span', { className: 'arc-drawer-title' }, [`Extensions (${enabledCount})`]),
+  const hasOverflow = safeList.length > MAX_INLINE_EXTENSIONS;
+  const visible = expanded || !hasOverflow ? safeList : safeList.slice(0, MAX_INLINE_EXTENSIONS);
+  const strip = el('div', { className: 'arc-ext-strip', 'aria-label': 'Active Extensions' });
+
+  for (const ext of visible) {
+    const tooltip = ext.badgeText ? `${ext.name} (${ext.badgeText})` : ext.name;
+    strip.appendChild(
       el(
         'button',
         {
           type: 'button',
-          className: 'arc-text-btn',
-          onClick: () => actions.onOpenExtensionsPage?.(),
+          className: 'arc-ext-icon-btn',
+          title: tooltip,
+          'aria-label': tooltip,
+          onClick: () => actions.onTriggerExtension?.(ext),
+          onContextMenu: (event) => showContextMenu(event, buildExtensionMenu(ext, actions)),
         },
-        ['Manage']
-      ),
-    ]),
-    listEl,
-  ]);
+        [
+          renderExtensionIcon(ext),
+          ext.badgeText
+            ? el('span', { className: 'arc-ext-badge' }, [ext.badgeText.slice(0, 3)])
+            : null,
+        ]
+      )
+    );
+  }
+
+  if (hasOverflow) {
+    const extra = safeList.length - MAX_INLINE_EXTENSIONS;
+    strip.appendChild(
+      el(
+        'button',
+        {
+          type: 'button',
+          className: 'arc-ext-icon-btn arc-ext-more-btn',
+          title: expanded ? 'Show fewer extensions' : `Show ${extra} more extensions`,
+          onClick: () => actions.onToggleExtExpanded?.(),
+        },
+        [expanded ? '▴' : `+${extra}`]
+      )
+    );
+  }
+  return strip;
 }

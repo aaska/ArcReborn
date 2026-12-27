@@ -101,6 +101,39 @@ export function exportSpaceBundle({
   };
 }
 
+export function exportAllSpacesBundle({
+  workspaces = [],
+  pinnedBySpace = {},
+  favorites = [],
+  spaceThemes = {},
+}) {
+  const spaces = [];
+  for (const ws of Array.isArray(workspaces) ? workspaces : []) {
+    if (!ws?.id) continue;
+    const pinnedTree = cloneTree(pinnedBySpace?.[ws.id]);
+    const isDefault = ws.isDefault || ws.id === 'default';
+    if (isDefault && pinnedTree.length === 0) continue;
+    spaces.push({
+      name: ws.name || 'Space',
+      icon: ws.icon || '✦',
+      themeId: spaceThemes?.[ws.id] || null,
+      pinnedTree,
+    });
+  }
+  return {
+    version: 1,
+    source: 'arcreborn-export',
+    favorites: Array.isArray(favorites)
+      ? favorites.map((item) => ({
+          title: item.title || item.url,
+          url: item.url,
+          favicon: item.favicon || '',
+        }))
+      : [],
+    spaces,
+  };
+}
+
 export function countSnapshotStats(snapshot) {
   const treeStats = countTree(snapshot?.pinnedTree);
   return {

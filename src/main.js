@@ -6,6 +6,7 @@ import {
 } from './constants.js';
 import { createActions } from './actions.js';
 import { buildInitialState, waitForElement } from './state-init.js';
+import { listActiveExtensions } from './adapters/extensions-adapter.js';
 import {
   activateTab,
   closeTabs,
@@ -102,7 +103,12 @@ async function createController() {
   }
 
   async function refreshTabs() {
-    state.tabs = await queryWindowTabs(state.windowId);
+    const [tabs, extensions] = await Promise.all([
+      queryWindowTabs(state.windowId),
+      listActiveExtensions(),
+    ]);
+    state.tabs = tabs;
+    state.extensions = extensions;
     const now = Date.now();
     for (const tab of state.tabs) {
       if (tab.active || state.activityMap[tab.id] === undefined) {

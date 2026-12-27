@@ -16,6 +16,7 @@ import {
 } from './core/import-parser.js';
 import {
   captureSpaceLayout,
+  exportAllSpacesBundle,
   exportSpaceBundle,
 } from './core/layout-snapshot.js';
 import {
@@ -194,6 +195,17 @@ export function createSpaceActions({ state, getPinnedTree, render, refreshTabs, 
       const bundle = exportSpaceBundle({ space, pinnedTree: getPinnedTree(spaceId), favorites: state.favorites, themeId: state.spaceThemes[spaceId] || null });
       const slug = space.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'space';
       const result = await exportJsonFile(`${slug}-layout.json`, bundle);
+      state.importStatus = result.message;
+      render();
+    },
+    onExportAllSpaces: async () => {
+      const bundle = exportAllSpacesBundle({
+        workspaces: state.workspaces,
+        pinnedBySpace: state.pinnedBySpace,
+        favorites: state.favorites,
+        spaceThemes: state.spaceThemes,
+      });
+      const result = await exportJsonFile('arcreborn-spaces.json', bundle);
       state.importStatus = result.message;
       render();
     },

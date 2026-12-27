@@ -149,11 +149,23 @@ export function buildFavoriteMenu(fav, actions) {
   ];
 }
 
+export function buildExtensionMenu(ext, actions) {
+  return [
+    { label: `Open ${ext.name}`, onClick: () => actions.onTriggerExtension?.(ext) },
+    ext.optionsUrl
+      ? { label: 'Extension Options...', onClick: () => actions.onOpenExtensionOptions?.(ext) }
+      : null,
+    { type: 'separator' },
+    { label: 'Manage Extensions...', onClick: () => actions.onOpenExtensionsPage?.() },
+  ];
+}
+
 export function buildSpaceMenu(ws, actions) {
   const isDefault = ws.id === DEFAULT_SPACE_ID || ws.isDefault;
   return [
     { label: 'Save Space Layout...', onClick: () => actions.onSaveSpaceLayout?.(ws.id) },
     { label: 'Export Space JSON', onClick: () => actions.onExportSpaceLayout?.(ws.id) },
+    { label: 'Export All Spaces JSON', onClick: () => actions.onExportAllSpaces?.() },
     { type: 'separator' },
     { label: 'Manage Spaces...', onClick: () => actions.onOpenSpaceManager?.() },
     !isDefault ? { label: 'Rename Space...', onClick: () => actions.onPromptRenameSpace?.(ws) } : null,

@@ -1,6 +1,6 @@
 import { DOM_IDS } from '../constants.js';
 import { el, formatDisplayDomain } from './dom-utils.js';
-import { renderExtensionsPanel } from './extensions-panel.js';
+import { renderExtensionsStrip } from './extensions-panel.js';
 import { createResizeHandle } from './sidebar-resizer.js';
 import {
   renderFavoritesSection,
@@ -11,7 +11,7 @@ import { renderArchiveDrawer, renderSpacesBar } from './sidebar-footer.js';
 
 export function createSidebarView(actions) {
   let drawerOpen = false;
-  let extensionsOpen = false;
+  let extExpanded = false;
   let focusCreateSpace = false;
   const sidebarEl = el('aside', {
     id: DOM_IDS.SIDEBAR,
@@ -84,25 +84,10 @@ export function createSidebarView(actions) {
         'button',
         {
           type: 'button',
-          className: `arc-icon-btn${extensionsOpen ? ' is-active' : ''}`,
-          title: 'Extensions',
-          onClick: () => {
-            extensionsOpen = !extensionsOpen;
-            if (extensionsOpen) drawerOpen = false;
-            actions.onToggleExtensionsPanel?.(extensionsOpen);
-          },
-        },
-        ['🧩']
-      ),
-      el(
-        'button',
-        {
-          type: 'button',
           className: `arc-icon-btn${drawerOpen ? ' is-active' : ''}`,
           title: 'Archive & Space Settings',
           onClick: () => {
             drawerOpen = !drawerOpen;
-            if (drawerOpen) extensionsOpen = false;
             actions.onRequestRender();
           },
         },
@@ -138,10 +123,17 @@ export function createSidebarView(actions) {
       renderTodaySection(vm.todayTabs, actions, menuCtx),
     ]);
 
+    const extStrip = renderExtensionsStrip(vm.extensions, extExpanded, {
+      ...actions,
+      onToggleExtExpanded: () => {
+        extExpanded = !extExpanded;
+        actions.onRequestRender();
+      },
+    });
     const children = [
       renderTopBar(vm.activeTab),
+      extStrip,
       scrollArea,
-      extensionsOpen ? renderExtensionsPanel(vm.extensions, actions) : null,
       drawerOpen
         ? renderArchiveDrawer({
             archive: vm.archive,
@@ -169,7 +161,6 @@ export function createSidebarView(actions) {
     restoreModBtn,
     render,
     openSpaceManager: () => {
-      extensionsOpen = false;
       drawerOpen = true;
       focusCreateSpace = true;
     },
