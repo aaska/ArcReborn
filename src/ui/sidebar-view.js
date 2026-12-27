@@ -50,7 +50,7 @@ export function createSidebarView(actions) {
     ['Arc ⇄']
   );
 
-  function renderTopBar(activeTab) {
+  function renderTopBar(activeTab, extensions) {
     const urlText = activeTab?.url || '';
     const display = formatDisplayDomain(urlText);
     const navRow = el('div', { className: 'arc-nav-row' }, [
@@ -115,6 +115,13 @@ export function createSidebarView(actions) {
         ),
       ]),
     ]);
+    const extControls = renderExtensionsStrip(extensions, extExpanded, {
+      ...actions,
+      onToggleExtExpanded: () => {
+        extExpanded = !extExpanded;
+        actions.onRequestRender();
+      },
+    });
     const urlRow = el('div', { className: 'arc-topbar' }, [
       el(
         'button',
@@ -142,6 +149,7 @@ export function createSidebarView(actions) {
             : null,
         ]
       ),
+      ...extControls,
     ]);
     return el('div', { className: 'arc-header' }, [navRow, urlRow]);
   }
@@ -158,21 +166,13 @@ export function createSidebarView(actions) {
       allSpaceTabs: vm.allSpaceTabs,
     };
     const scrollArea = el('div', { className: 'arc-scroll-area' }, [
-      renderFavoritesSection(vm.favoriteEntries, actions),
       renderPinnedSection(activeSpace?.name || 'Pinned', vm.pinnedTreeWithState, actions, menuCtx),
       renderTodaySection(vm.todayTabs, actions, menuCtx),
     ]);
 
-    const extStrip = renderExtensionsStrip(vm.extensions, extExpanded, {
-      ...actions,
-      onToggleExtExpanded: () => {
-        extExpanded = !extExpanded;
-        actions.onRequestRender();
-      },
-    });
     const children = [
-      renderTopBar(vm.activeTab),
-      extStrip,
+      renderTopBar(vm.activeTab, vm.extensions),
+      renderFavoritesSection(vm.favoriteEntries, actions),
       scrollArea,
       drawerOpen
         ? renderArchiveDrawer({

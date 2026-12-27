@@ -190,6 +190,7 @@ body.arcreborn-installed:not(.arcreborn-active) .arc-restore-mod-btn {
 
 .arc-topbar {
   display: flex;
+  flex-wrap: wrap;
   flex-shrink: 0;
   align-items: center;
   gap: 4px;
@@ -201,8 +202,8 @@ body.arcreborn-installed:not(.arcreborn-active) .arc-restore-mod-btn {
 }
 
 .arc-url-pill {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 96px;
+  min-width: 96px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -268,11 +269,13 @@ body.arcreborn-installed:not(.arcreborn-active) .arc-restore-mod-btn {
 
 .arc-favorites-grid {
   display: grid;
+  flex-shrink: 0;
   grid-template-columns: repeat(var(--arc-fav-cols, 5), minmax(0, 1fr));
   gap: 5px;
-  margin-bottom: 12px;
-  padding: 2px;
-  border-radius: 10px;
+  margin-bottom: 6px;
+  padding: 2px 2px 8px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--arc-border);
 }
 
 .arc-favorites-grid.is-drop-target,
@@ -1334,14 +1337,44 @@ body.arcreborn-active.arcreborn-dragging-tab .arc-webview-drop-overlay {
 }
 
 /* Compact Active Extensions Action Strip */
+.arc-ext-toggle-btn {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 8px;
+  border: 1px solid var(--arc-border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--arc-sidebar-fg);
+  cursor: pointer;
+  padding: 0;
+  opacity: 0.85;
+}
+
+.arc-ext-toggle-btn:hover,
+.arc-ext-toggle-btn.is-active {
+  opacity: 1;
+  background: var(--arc-surface-hover);
+  border-color: var(--arc-accent);
+}
+
+.arc-ext-toggle-svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
 .arc-ext-strip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-  margin: -4px 0 8px;
-  padding: 2px;
-  flex-shrink: 0;
+  gap: 3px;
+  flex: 0 1 auto;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
 }
 
 .arc-ext-icon-btn {
@@ -1385,15 +1418,6 @@ body.arcreborn-active.arcreborn-dragging-tab .arc-webview-drop-overlay {
   line-height: 12px;
   text-align: center;
   pointer-events: none;
-}
-
-.arc-ext-more-btn {
-  width: auto;
-  min-width: 26px;
-  padding: 0 5px;
-  font-size: 10px;
-  font-weight: 600;
-  opacity: 0.78;
 }
 
 /* Native Extension Popup Webview */

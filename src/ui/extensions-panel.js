@@ -1,8 +1,6 @@
 import { buildExtensionMenu } from './context-menu-builders.js';
 import { showContextMenu } from './context-menu.js';
-import { el } from './dom-utils.js';
-
-const MAX_INLINE_EXTENSIONS = 8;
+import { el, renderPuzzleIcon } from './dom-utils.js';
 
 function renderExtensionIcon(ext) {
   if (ext?.iconUrl) {
@@ -23,14 +21,33 @@ function renderExtensionIcon(ext) {
 export function renderExtensionsStrip(extensions, expanded, actions) {
   const safeList = Array.isArray(extensions) ? extensions : [];
   if (safeList.length === 0) {
-    return null;
+    return [];
   }
 
-  const hasOverflow = safeList.length > MAX_INLINE_EXTENSIONS;
-  const visible = expanded || !hasOverflow ? safeList : safeList.slice(0, MAX_INLINE_EXTENSIONS);
-  const strip = el('div', { className: 'arc-ext-strip', 'aria-label': 'Active Extensions' });
+  const toggleTitle = expanded ? 'Hide extensions' : `Extensions (${safeList.length})`;
+  const toggleBtn = el(
+    'button',
+    {
+      type: 'button',
+      className: `arc-ext-toggle-btn${expanded ? ' is-active' : ''}`,
+      title: toggleTitle,
+      'aria-label': toggleTitle,
+      'aria-expanded': expanded ? 'true' : 'false',
+      onClick: () => actions.onToggleExtExpanded?.(),
+      onContextMenu: (event) => {
+        event.preventDefault();
+        actions.onOpenExtensionsPage?.();
+      },
+    },
+    [renderPuzzleIcon()]
+  );
 
-  for (const ext of visible) {
+  if (!expanded) {
+    return [toggleBtn];
+  }
+
+  const strip = el('div', { className: 'arc-ext-strip', 'aria-label': 'Active Extensions' });
+  for (const ext of safeList) {
     const tooltip = ext.badgeText ? `${ext.name} (${ext.badgeText})` : ext.name;
     strip.appendChild(
       el(
@@ -52,21 +69,5 @@ export function renderExtensionsStrip(extensions, expanded, actions) {
       )
     );
   }
-
-  if (hasOverflow) {
-    const extra = safeList.length - MAX_INLINE_EXTENSIONS;
-    strip.appendChild(
-      el(
-        'button',
-        {
-          type: 'button',
-          className: 'arc-ext-icon-btn arc-ext-more-btn',
-          title: expanded ? 'Show fewer extensions' : `Show ${extra} more extensions`,
-          onClick: () => actions.onToggleExtExpanded?.(),
-        },
-        [expanded ? '▴' : `+${extra}`]
-      )
-    );
-  }
-  return strip;
+  return [toggleBtn, strip];
 }

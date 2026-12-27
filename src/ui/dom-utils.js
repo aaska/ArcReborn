@@ -161,6 +161,30 @@ export function renderFolderIcon(collapsed) {
   return svg;
 }
 
+export function renderPuzzleIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'arc-ext-toggle-svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('width', '15');
+  svg.setAttribute('height', '15');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.35');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute(
+    'd',
+    'M5.5 3.5a1.5 1.5 0 0 1 3 0V4h2.2A1.3 1.3 0 0 1 12 5.3v2.2h.5a1.5 1.5 0 0 1 0 3H12v2.2a1.3 1.3 0 0 1-1.3 1.3H8.5v-.5a1.5 1.5 0 0 0-3 0v.5H3.3A1.3 1.3 0 0 1 2 12.7v-2.2h.5a1.5 1.5 0 0 0 0-3H2V5.3A1.3 1.3 0 0 1 3.3 4h2.2v-.5Z'
+  );
+  path.setAttribute('fill', 'currentColor');
+  path.setAttribute('fill-opacity', '0.14');
+  svg.appendChild(path);
+  return svg;
+}
+
 export function renderWorkspaceIcon(ws) {
   if (ws?.iconType === 'svg' && ws.svgMarkup && typeof DOMParser !== 'undefined') {
     try {
