@@ -25,6 +25,7 @@
 - [x] Upgrade Export JSON to export **all Spaces** (`exportAllSpacesBundle`) and replace Extensions management panel with a compact inline Active Extensions action strip right below the URL pill (with `Manage` in `◫` drawer)
 - [x] Render tiled Pinned tabs side-by-side directly in the Space/Pinned section without duplicating them in Today (`buildSpaceTileState` + `renderPinnedTileGroup`)
 - [x] Fix active extensions discovery & execution using Vivaldi's native `vivaldi.extensionActionUtils` + `<webview>` extension popup (`src/core/extension-model.js`, `src/ui/extension-popup.js`) and allow up to 5 Favorites per row
+- [x] Fix extension popup closing when clicking inside its `<webview>` (ignore focus moves into the popup webview and toggle cleanly on icon click)
 - [x] Create project scaffold (`.gitignore`, `package.json`, `TASK_LIST.md`)
 - [x] Initialize git repository and feature branch (`feature/v1-core-arc-sidebar`)
 - [x] Write constants and pure core modules (`src/constants.js`, `src/core/*`)

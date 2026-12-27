@@ -74,9 +74,10 @@ export function showExtensionPopup({ extensionId, popupUrl, windowId, anchorRect
   webview.addEventListener('close', hideExtensionPopup);
 
   const onMouseDown = (event) => {
-    if (!container.contains(event.target)) {
-      hideExtensionPopup();
+    if (container.contains(event.target) || event.target?.closest?.('.arc-ext-icon-btn')) {
+      return;
     }
+    hideExtensionPopup();
   };
   const onKeyDown = (event) => {
     if (event.key === 'Escape') {
@@ -84,7 +85,17 @@ export function showExtensionPopup({ extensionId, popupUrl, windowId, anchorRect
       hideExtensionPopup();
     }
   };
-  const onBlur = () => hideExtensionPopup();
+  const onBlur = () => {
+    const active = document.activeElement;
+    if (
+      active &&
+      active !== webview &&
+      !container.contains(active) &&
+      active.closest?.('#webview-container')
+    ) {
+      hideExtensionPopup();
+    }
+  };
 
   document.addEventListener('mousedown', onMouseDown, true);
   document.addEventListener('keydown', onKeyDown, true);
