@@ -68,8 +68,10 @@ function getHorizontalDropZone(event, node) {
 }
 
 export function renderFavoritesSection(favoriteEntries, actions) {
+  const cols = favoriteEntries.length > 0 ? Math.min(5, favoriteEntries.length) : 5;
   const grid = el('div', {
     className: 'arc-favorites-grid',
+    style: `--arc-fav-cols: ${cols}`,
     onDragOver: (event) => {
       event.preventDefault();
       grid.classList.add('is-drop-target');

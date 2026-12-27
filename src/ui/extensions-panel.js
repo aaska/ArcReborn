@@ -2,7 +2,7 @@ import { buildExtensionMenu } from './context-menu-builders.js';
 import { showContextMenu } from './context-menu.js';
 import { el } from './dom-utils.js';
 
-const MAX_INLINE_EXTENSIONS = 7;
+const MAX_INLINE_EXTENSIONS = 8;
 
 function renderExtensionIcon(ext) {
   if (ext?.iconUrl) {
@@ -40,7 +40,7 @@ export function renderExtensionsStrip(extensions, expanded, actions) {
           className: 'arc-ext-icon-btn',
           title: tooltip,
           'aria-label': tooltip,
-          onClick: () => actions.onTriggerExtension?.(ext),
+          onClick: (event) => actions.onTriggerExtension?.(ext, event.currentTarget.getBoundingClientRect()),
           onContextMenu: (event) => showContextMenu(event, buildExtensionMenu(ext, actions)),
         },
         [

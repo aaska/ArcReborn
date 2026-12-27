@@ -35,6 +35,7 @@ import {
 } from './core/workspace-model.js';
 import { createSpaceActions } from './space-actions.js';
 import { createTabMenuActions } from './tab-menu-actions.js';
+import { showExtensionPopup } from './ui/extension-popup.js';
 import { showTextModal } from './ui/inline-modal.js';
 import { applySidebarWidth } from './ui/sidebar-resizer.js';
 
@@ -80,8 +81,17 @@ export function createActions({
 
   const actions = {
     onRequestRender: () => render(),
-    onTriggerExtension: (ext) => {
-      const result = triggerExtensionAction(ext, state.windowId);
+    onTriggerExtension: async (ext, anchorRect) => {
+      const result = await triggerExtensionAction(ext, state.windowId);
+      if (result.ok && result.popupUrl) {
+        showExtensionPopup({
+          extensionId: result.extensionId || ext.id,
+          popupUrl: result.popupUrl,
+          windowId: state.windowId,
+          anchorRect,
+        });
+        return;
+      }
       if (!result.ok && result.url) {
         createTabInSpace(state.windowId, result.url, state.activeSpaceId);
       }

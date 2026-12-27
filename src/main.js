@@ -103,12 +103,10 @@ async function createController() {
   }
 
   async function refreshTabs() {
-    const [tabs, extensions] = await Promise.all([
-      queryWindowTabs(state.windowId),
-      listActiveExtensions(),
-    ]);
+    const tabs = await queryWindowTabs(state.windowId);
     state.tabs = tabs;
-    state.extensions = extensions;
+    const activeTabId = tabs.find((tab) => tab.active)?.id;
+    state.extensions = await listActiveExtensions(activeTabId);
     const now = Date.now();
     for (const tab of state.tabs) {
       if (tab.active || state.activityMap[tab.id] === undefined) {

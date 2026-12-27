@@ -116,6 +116,7 @@ export const DOM_IDS = Object.freeze({
   RESTORE_MOD_BTN: 'arcreborn-restore-mod-btn',
   CONTEXT_MENU: 'arcreborn-context-menu',
   WEBVIEW_DROP: 'arcreborn-webview-drop',
+  EXT_POPUP: 'arcreborn-ext-popup',
   INSTALLED_CLASS: 'arcreborn-installed',
   ACTIVE_CLASS: 'arcreborn-active',
   COLLAPSED_CLASS: 'arcreborn-collapsed',

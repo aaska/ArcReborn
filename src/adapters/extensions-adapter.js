@@ -1,4 +1,4 @@
-const VIVALDI_APP_ID = 'mpognobbkildjkofajifpdfhcoklimli';
+import { mergeActiveExtensions } from '../core/extension-model.js';
 
 function getChrome() {
   return typeof globalThis.chrome === 'object' ? globalThis.chrome : null;
@@ -55,109 +55,94 @@ export async function exportJsonFile(filename, data) {
   }
 }
 
-function pickBestIcon(icons) {
-  if (!Array.isArray(icons) || icons.length === 0) return '';
-  return [...icons].sort((a, b) => (b.size || 0) - (a.size || 0))[0]?.url || '';
-}
-
-function findExtensionWrapper(extId, extName = '') {
-  if (typeof document === 'undefined') return null;
-  if (extId && typeof globalThis.CSS?.escape === 'function') {
-    const exact = document.querySelector(`.toolbar-extensions .ExtensionIcon.${globalThis.CSS.escape(extId)}`);
-    if (exact) return exact;
-  }
-  const items = Array.from(document.querySelectorAll('.toolbar-extensions .ExtensionIcon'));
-  const targetName = String(extName || '').trim().toLowerCase();
-  return (
-    items.find((node) => {
-      if (extId && node.classList.contains(extId)) return true;
-      const btn = node.querySelector('button');
-      const title = String(btn?.title || btn?.getAttribute('aria-label') || '').trim().toLowerCase();
-      return targetName && (title === targetName || title.startsWith(targetName));
-    }) || null
-  );
-}
-
-function readLiveToolbarInfo(wrapper) {
-  if (!wrapper) {
-    return { hasToolbarButton: false, liveIconUrl: '', badgeText: '' };
-  }
-  const img = wrapper.querySelector('img');
-  const badge = wrapper.querySelector('.button-badge');
-  return {
-    hasToolbarButton: true,
-    liveIconUrl: img?.src || '',
-    badgeText: badge ? String(badge.textContent || '').trim() : '',
-  };
-}
-
-export function listActiveExtensions() {
-  const mgmt = getChrome()?.management;
-  if (!mgmt?.getAll) {
-    return Promise.resolve([]);
-  }
+function getToolbarExtensions() {
+  const fn = getVivaldi()?.extensionActionUtils?.getToolbarExtensions;
+  if (typeof fn !== 'function') return Promise.resolve([]);
   return new Promise((resolve) => {
-    mgmt.getAll((all) => {
-      if (lastErrorMessage() || !Array.isArray(all)) {
-        resolve([]);
-        return;
+    let settled = false;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(Array.isArray(val) ? val : []);
+    };
+    try {
+      const maybePromise = fn((list) => finish(lastErrorMessage() ? [] : list));
+      if (maybePromise && typeof maybePromise.then === 'function') {
+        maybePromise.then(finish).catch(() => finish([]));
       }
-      const mapped = all
-        .filter((ext) => ext && ext.enabled && ext.type === 'extension' && ext.id !== VIVALDI_APP_ID)
-        .map((ext) => {
-          const name = ext.name || ext.shortName || ext.id;
-          const live = readLiveToolbarInfo(findExtensionWrapper(ext.id, name));
-          return {
-            id: ext.id,
-            name,
-            optionsUrl: ext.optionsUrl || '',
-            iconUrl: live.liveIconUrl || pickBestIcon(ext.icons),
-            badgeText: live.badgeText,
-            hasToolbarButton: live.hasToolbarButton,
-          };
-        });
-      const hasAnyToolbar = mapped.some((ext) => ext.hasToolbarButton);
-      const filtered = hasAnyToolbar ? mapped.filter((ext) => ext.hasToolbarButton) : mapped;
-      filtered.sort((a, b) => a.name.localeCompare(b.name));
-      resolve(filtered);
-    });
+    } catch {
+      finish([]);
+    }
   });
 }
 
-export function triggerExtensionAction(ext, windowId) {
-  const wrapper = findExtensionWrapper(ext?.id, ext?.name);
-  const button = wrapper?.querySelector('button');
-  if (button) {
-    const toggle = document.querySelector('.toolbar-extensions .ExtensionToggleIcon');
-    if (wrapper.classList.contains('ExtensionIcon--Hidden') && toggle) {
-      toggle.click();
+function getManagementExtensions() {
+  const fn = getChrome()?.management?.getAll;
+  if (typeof fn !== 'function') return Promise.resolve([]);
+  return new Promise((resolve) => {
+    try {
+      fn((list) => resolve(lastErrorMessage() || !Array.isArray(list) ? [] : list));
+    } catch {
+      resolve([]);
     }
-    button.click();
-    return { ok: true, mode: 'toolbar-click' };
+  });
+}
+
+export async function listActiveExtensions(activeTabId) {
+  const [toolbarEntries, mgmtEntries] = await Promise.all([
+    getToolbarExtensions(),
+    getManagementExtensions(),
+  ]);
+  return mergeActiveExtensions(toolbarEntries, mgmtEntries, activeTabId);
+}
+
+function callNativeExecuteAction(extId, windowId) {
+  const fn = getVivaldi()?.extensionActionUtils?.executeExtensionAction;
+  if (typeof fn !== 'function' || !extId || typeof windowId !== 'number') {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (res) => {
+      if (settled) return;
+      settled = true;
+      resolve(res || {});
+    };
+    try {
+      const maybePromise = fn(extId, windowId, (res) => finish(lastErrorMessage() ? null : res));
+      if (maybePromise && typeof maybePromise.then === 'function') {
+        maybePromise.then(finish).catch(() => finish(null));
+      }
+    } catch {
+      finish(null);
+    }
+  });
+}
+
+export async function triggerExtensionAction(ext, windowId) {
+  const extId = ext?.id;
+  const nativeRes = await callNativeExecuteAction(extId, windowId);
+  if (nativeRes !== null) {
+    return {
+      ok: true,
+      mode: nativeRes.popupUrl ? 'popup' : 'action',
+      popupUrl: nativeRes.popupUrl || '',
+      openPanelOnActionClick: Boolean(nativeRes.openPanelOnActionClick),
+      extensionId: nativeRes.extensionId || extId,
+    };
   }
 
-  const execUtil = getVivaldi()?.extensionActionUtils?.executeExtensionAction;
-  if (typeof execUtil === 'function' && ext?.id && typeof windowId === 'number') {
-    try {
-      execUtil(ext.id, windowId, (res) => {
-        if (res?.popupUrl && getChrome()?.windows?.create) {
-          getChrome().windows.create({
-            url: res.popupUrl,
-            type: 'popup',
-            width: 400,
-            height: 600,
-          });
-        }
-      });
-      return { ok: true, mode: 'action-utils' };
-    } catch (err) {
-      console.warn('[ArcReborn] executeExtensionAction failed:', err);
+  if (typeof document !== 'undefined' && extId && typeof globalThis.CSS?.escape === 'function') {
+    const btn = document.querySelector(`.toolbar-extensions .ExtensionIcon.${globalThis.CSS.escape(extId)} button`);
+    if (btn) {
+      btn.click();
+      return { ok: true, mode: 'toolbar-click', popupUrl: '' };
     }
   }
 
   return {
     ok: false,
     mode: 'fallback-url',
-    url: ext?.optionsUrl || `vivaldi://extensions/?id=${encodeURIComponent(ext?.id || '')}`,
+    url: ext?.optionsUrl || `vivaldi://extensions/?id=${encodeURIComponent(extId || '')}`,
   };
 }
