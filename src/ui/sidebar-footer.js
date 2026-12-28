@@ -166,7 +166,7 @@ export function renderArchiveDrawer({
         {
           type: 'button',
           className: 'arc-text-btn',
-          title: 'Reload Vivaldi UI in place (Shift+Click for full soft restart)',
+          title: 'Restart Vivaldi to reload ArcReborn UI (Shift+Click to hot-reload CSS only)',
           onClick: (event) => actions.onReloadUi?.(Boolean(event.shiftKey)),
         },
         ['↻ Reload UI']

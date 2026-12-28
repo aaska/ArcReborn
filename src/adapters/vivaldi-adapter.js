@@ -22,6 +22,7 @@ export {
   moveTabToSpace,
   notifyActiveWorkspace,
   reloadTab,
+  restartVivaldiUi,
   setTabMuted,
   updateTabUrl,
 } from './tab-ops-adapter.js';

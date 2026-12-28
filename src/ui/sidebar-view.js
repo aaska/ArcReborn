@@ -60,6 +60,31 @@ export function createSidebarView(actions) {
           {
             type: 'button',
             className: 'arc-icon-btn',
+            title: 'Collapse Sidebar (Alt+Shift+S)',
+            onClick: () => actions.onToggleCollapse(),
+          },
+          ['⟨']
+        ),
+        el(
+          'button',
+          {
+            type: 'button',
+            className: `arc-icon-btn${drawerOpen ? ' is-active' : ''}`,
+            title: 'Archive & Space Settings',
+            onClick: () => {
+              drawerOpen = !drawerOpen;
+              actions.onRequestRender();
+            },
+          },
+          ['◫']
+        ),
+      ]),
+      el('div', { className: 'arc-nav-group' }, [
+        el(
+          'button',
+          {
+            type: 'button',
+            className: 'arc-icon-btn',
             title: 'Back',
             disabled: !activeTab,
             onClick: () => actions.onGoBack?.(),
@@ -87,31 +112,6 @@ export function createSidebarView(actions) {
             onClick: (event) => actions.onReloadTab?.(Boolean(event.shiftKey)),
           },
           ['↻']
-        ),
-      ]),
-      el('div', { className: 'arc-nav-group' }, [
-        el(
-          'button',
-          {
-            type: 'button',
-            className: `arc-icon-btn${drawerOpen ? ' is-active' : ''}`,
-            title: 'Archive & Space Settings',
-            onClick: () => {
-              drawerOpen = !drawerOpen;
-              actions.onRequestRender();
-            },
-          },
-          ['◫']
-        ),
-        el(
-          'button',
-          {
-            type: 'button',
-            className: 'arc-icon-btn',
-            title: 'Collapse Sidebar (Alt+Shift+S)',
-            onClick: () => actions.onToggleCollapse(),
-          },
-          ['⟨']
         ),
       ]),
     ]);

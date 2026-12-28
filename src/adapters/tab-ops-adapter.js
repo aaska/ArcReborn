@@ -217,6 +217,34 @@ export function reloadTab(tabId, bypassCache = false) {
   });
 }
 
+export function restartVivaldiUi(cssOnly = false) {
+  if (cssOnly && typeof document !== 'undefined') {
+    const link = document.head?.querySelector('link[rel="stylesheet"][href*="arc-reborn.css"]');
+    if (link) {
+      link.setAttribute('href', `arcreborn/styles/arc-reborn.css?t=${Date.now()}`);
+    }
+    return Promise.resolve(Boolean(link));
+  }
+  const restartFn = getVivaldi()?.runtimePrivate?.restart;
+  if (typeof restartFn === 'function') {
+    try {
+      restartFn();
+      return Promise.resolve(true);
+    } catch (err) {
+      console.warn('[ArcReborn] runtimePrivate.restart failed:', err);
+    }
+  }
+  const tabsApi = getChrome()?.tabs;
+  if (tabsApi?.create) {
+    tabsApi.create({ url: 'vivaldi://restart', active: true }, () => {
+      lastErrorMessage();
+    });
+    return Promise.resolve(true);
+  }
+  globalThis.window?.location?.reload?.();
+  return Promise.resolve(true);
+}
+
 export async function applyTabExtDataUpdates(updates) {
   const tabsApi = getChrome()?.tabs;
   if (!tabsApi?.update || !Array.isArray(updates) || updates.length === 0) {

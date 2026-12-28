@@ -32,6 +32,7 @@
 - [x] Add "Edit URL..." right-click context menu action for Pinned items, Favorites, and Today tabs
 - [x] Add "↻ Reload UI" button inside the settings drawer (Shift+Click for full soft restart via vivaldi://restart)
 - [x] Pin Favorites permanently at the top of the sidebar and move active extensions into an expandable tray next to the URL pill
+- [x] Fix "↻ Reload UI" using vivaldi.runtimePrivate.restart() (Shift+Click for instant CSS hot-reload) and move Back/Forward/Reload buttons to the right side of the sidebar header
 - [x] Create project scaffold (`.gitignore`, `package.json`, `TASK_LIST.md`)
 - [x] Initialize git repository and feature branch (`feature/v1-core-arc-sidebar`)
 - [x] Write constants and pure core modules (`src/constants.js`, `src/core/*`)
