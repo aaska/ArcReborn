@@ -28,6 +28,7 @@ import {
   buildArchiveEntry,
   findStaleTabs,
 } from './core/archive-manager.js';
+import { syncFaviconsFromTabs } from './core/favicon-url.js';
 import {
   classifySpaceTabs,
   flattenPinnedItems,
@@ -105,6 +106,25 @@ async function createController() {
   async function refreshTabs() {
     const tabs = await queryWindowTabs(state.windowId);
     state.tabs = tabs;
+    state.bindings = reconcileBindings(state.tabs, state.favorites, state.pinnedBySpace, state.bindings);
+    const synced = syncFaviconsFromTabs({
+      tabs: state.tabs,
+      favorites: state.favorites,
+      pinnedBySpace: state.pinnedBySpace,
+      bindings: state.bindings,
+    });
+    if (synced.favoritesChanged || synced.pinnedChanged) {
+      const patch = {};
+      if (synced.favoritesChanged) {
+        state.favorites = synced.favorites;
+        patch[STORAGE_KEYS.FAVORITES] = state.favorites;
+      }
+      if (synced.pinnedChanged) {
+        state.pinnedBySpace = synced.pinnedBySpace;
+        patch[STORAGE_KEYS.PINNED_BY_SPACE] = state.pinnedBySpace;
+      }
+      await saveState(patch);
+    }
     const activeTabId = tabs.find((tab) => tab.active)?.id;
     state.extensions = await listActiveExtensions(activeTabId);
     const now = Date.now();
